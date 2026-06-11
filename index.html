@@ -1,0 +1,2043 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FIN Academy — Matriz de Segmentación</title>
+<style>
+  :root {
+    --fin-primary: #0C5580;
+    --fin-mid: #25618B;
+    --fin-pale: #B0D1D7;
+    --fin-bg-light: #EEF5F7;
+    --fin-dark: #040D17;
+    --fin-red: #BC262E;
+    --fin-text: #212121;
+    --fin-muted: #757575;
+    --seg-a-bg: #C6EFCE; --seg-a-txt: #276221;
+    --seg-b-bg: #FFF2CC; --seg-b-txt: #7D5A00;
+    --seg-c-bg: #B0D1D7; --seg-c-txt: #0C5580;
+    --seg-d-bg: #F1EFE8; --seg-d-txt: #444441;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Calibri', 'Helvetica Neue', Arial, sans-serif; background: #F4F7FA; color: var(--fin-text); font-size: 14px; }
+
+  /* HEADER */
+  header { background: var(--fin-primary); padding: 0 28px; display: flex; justify-content: space-between; align-items: center; height: 96px; }
+  header .logo-area { display: flex; align-items: center; gap: 14px; }
+  header .logo-text { color: #fff; font-size: 13px; font-weight: 600; letter-spacing: 0.04em; line-height: 1.3; }
+  header .logo-sub { color: var(--fin-pale); font-size: 11px; font-weight: 400; }
+
+  header .badge { background: var(--fin-red); color: #fff; font-size: 11px; font-weight: 700; padding: 4px 12px; border-radius: 20px; letter-spacing: 0.06em; }
+
+  /* NAV */
+  nav { background: var(--fin-dark); display: flex; gap: 2px; padding: 0 28px; }
+  nav button { background: none; border: none; color: var(--fin-pale); font-size: 13px; font-family: inherit; padding: 12px 18px; cursor: pointer; border-bottom: 3px solid transparent; transition: all 0.15s; }
+  nav button:hover { color: #fff; background: rgba(255,255,255,0.05); }
+  nav button.active { color: #fff; border-bottom-color: var(--fin-red); }
+
+  /* MAIN */
+  main { padding: 24px 28px; max-width: 1400px; }
+
+  /* KPI STRIP */
+  .kpi-strip { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-bottom: 24px; }
+  .kpi { background: #fff; border: 1px solid #dde6ef; border-radius: 8px; padding: 14px 16px; }
+  .kpi .label { font-size: 11px; color: var(--fin-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; }
+  .kpi .value { font-size: 26px; font-weight: 700; color: var(--fin-primary); line-height: 1; }
+  .kpi .sub { font-size: 11px; color: var(--fin-muted); margin-top: 4px; }
+  .kpi.red .value { color: var(--fin-red); }
+  .kpi.green .value { color: #276221; }
+
+  /* SEGMENT LEGEND */
+  .seg-legend { display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
+  .seg-pill { display: flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; cursor: pointer; border: 2px solid transparent; transition: all 0.15s; user-select: none; }
+  .seg-pill:hover { opacity: 0.85; }
+  .seg-pill.active { border-color: var(--fin-primary); box-shadow: 0 0 0 2px rgba(12,85,128,0.2); }
+  .seg-a { background: var(--seg-a-bg); color: var(--seg-a-txt); }
+  .seg-b { background: var(--seg-b-bg); color: var(--seg-b-txt); }
+  .seg-c { background: var(--seg-c-bg); color: var(--seg-c-txt); }
+  .seg-d { background: var(--seg-d-bg); color: var(--seg-d-txt); }
+  .seg-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+
+  /* CONTROLS */
+  .controls { display: flex; gap: 10px; margin-bottom: 16px; align-items: center; flex-wrap: wrap; }
+  .controls input[type=text] { padding: 8px 14px; border: 1px solid #c5d6e3; border-radius: 6px; font-size: 13px; font-family: inherit; width: 240px; outline: none; transition: border 0.15s; }
+  .controls input[type=text]:focus { border-color: var(--fin-primary); }
+  .controls select { padding: 8px 12px; border: 1px solid #c5d6e3; border-radius: 6px; font-size: 13px; font-family: inherit; background: #fff; outline: none; cursor: pointer; }
+  .controls .btn { padding: 8px 16px; border-radius: 6px; font-size: 13px; font-family: inherit; cursor: pointer; border: 1px solid; transition: all 0.15s; }
+  .btn-primary { background: var(--fin-primary); color: #fff; border-color: var(--fin-primary); }
+  .btn-primary:hover { background: var(--fin-mid); }
+  .btn-outline { background: #fff; color: var(--fin-primary); border-color: var(--fin-primary); }
+  .btn-outline:hover { background: var(--fin-bg-light); }
+  .btn-red { background: var(--fin-red); color: #fff; border-color: var(--fin-red); }
+  .btn-red:hover { background: #9a1e24; }
+  .count-info { margin-left: auto; font-size: 12px; color: var(--fin-muted); }
+
+  /* TABLE */
+  .table-wrap { background: #fff; border: 1px solid #dde6ef; border-radius: 10px; overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; table-layout: auto; }
+  thead tr { background: var(--fin-primary); }
+  thead th { color: #fff; font-size: 12px; font-weight: 600; padding: 9px 8px; text-align: left; cursor: pointer; user-select: none; white-space: nowrap; }
+  thead th:hover { background: var(--fin-mid); }
+  thead th .sort-arrow { opacity: 0.5; margin-left: 4px; }
+  thead th.sorted .sort-arrow { opacity: 1; }
+  tbody tr { border-bottom: 1px solid #edf1f5; transition: background 0.08s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: #f0f6fb !important; cursor: pointer; }
+  tbody td { padding: 9px 10px; font-size: 13px; color: var(--fin-text); vertical-align: middle; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  tbody tr:nth-child(even) { background: #F8FAFB; }
+
+  /* Column widths */
+  .col-num   { width: 38px; }
+  .col-emp   { width: 26%; }
+  .col-seg   { width: 80px; text-align: center; }
+  .col-prog  { width: 90px; text-align: center; }
+  .col-mat   { width: 60px; text-align: center; }
+  .col-cont  { width: 16%; }
+  .col-email { width: 18%; }
+  .col-act   { width: 80px; text-align: center; }
+
+  /* Badges */
+  .badge-seg { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 11px; font-weight: 700; }
+  .badge-flm { background: #E3F0FF; color: #0C5580; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; margin-right: 3px; }
+  .badge-nlm { background: #EDE0FF; color: #5A2D8A; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; margin-right: 3px; }
+  .badge-none { color: #bbb; font-size: 12px; }
+  .prog-cell { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; }
+
+  /* MODAL */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(4,13,23,0.65); z-index: 1000; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: #fff; border-radius: 12px; width: 680px; max-width: 96vw; max-height: 88vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.25); }
+  .modal-header { background: var(--fin-primary); padding: 18px 24px; border-radius: 12px 12px 0 0; display: flex; justify-content: space-between; align-items: flex-start; }
+  .modal-header h2 { color: #fff; font-size: 16px; font-weight: 700; line-height: 1.3; max-width: 85%; }
+  .modal-header .close-btn { color: var(--fin-pale); font-size: 22px; cursor: pointer; background: none; border: none; line-height: 1; padding: 0 2px; }
+  .modal-header .close-btn:hover { color: #fff; }
+  .modal-body { padding: 24px; }
+  .modal-section { margin-bottom: 22px; }
+  .modal-section h3 { font-size: 13px; color: var(--fin-primary); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 12px; padding-bottom: 6px; border-bottom: 2px solid var(--fin-bg-light); }
+  .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .field-group { display: flex; flex-direction: column; gap: 4px; }
+  .field-group.full { grid-column: 1 / -1; }
+  .field-group label { font-size: 11px; color: var(--fin-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+  .field-group input, .field-group select, .field-group textarea {
+    padding: 8px 10px; border: 1px solid #c5d6e3; border-radius: 6px; font-size: 13px; font-family: inherit;
+    color: var(--fin-text); outline: none; transition: border 0.15s; background: #fff;
+  }
+  .field-group input:focus, .field-group select:focus, .field-group textarea:focus { border-color: var(--fin-primary); }
+  .field-group textarea { resize: vertical; min-height: 70px; }
+  .seg-selector { display: flex; gap: 8px; flex-wrap: wrap; }
+  .seg-btn { padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 700; cursor: pointer; border: 2px solid transparent; transition: all 0.12s; }
+  .seg-btn:hover { opacity: 0.85; }
+  .seg-btn.sel { border-color: var(--fin-dark); box-shadow: 0 0 0 2px rgba(4,13,23,0.15); }
+
+  /* Participants table inside modal */
+  .part-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .part-table th { background: var(--fin-bg-light); color: var(--fin-primary); font-weight: 700; padding: 7px 10px; text-align: left; }
+  .part-table td { padding: 7px 10px; border-bottom: 1px solid #edf1f5; }
+  .part-table tr:last-child td { border-bottom: none; }
+  .part-table tr:hover td { background: #f0f6fb; }
+
+  /* PANEL VIEWS */
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* DASHBOARD TAB */
+  .dash-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px; }
+  .dash-card { background: #fff; border: 1px solid #dde6ef; border-radius: 10px; padding: 20px; }
+  .dash-card h3 { font-size: 13px; color: var(--fin-primary); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 14px; }
+  .seg-bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .seg-bar-label { width: 120px; font-size: 12px; color: var(--fin-text); flex-shrink: 0; }
+  .seg-bar-track { flex: 1; height: 22px; background: #edf1f5; border-radius: 4px; overflow: hidden; }
+  .seg-bar-fill { height: 100%; border-radius: 4px; display: flex; align-items: center; padding-left: 8px; font-size: 11px; font-weight: 700; color: #fff; transition: width 0.6s; }
+  .seg-bar-count { width: 30px; text-align: right; font-size: 12px; font-weight: 700; color: var(--fin-text); }
+  .prog-stat { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #edf1f5; }
+  .prog-stat:last-child { border-bottom: none; }
+  .prog-stat .ps-label { font-size: 13px; }
+  .prog-stat .ps-val { font-size: 18px; font-weight: 700; color: var(--fin-primary); }
+
+  /* FOOTER */
+
+  /* EDICIONES TAB */
+  .ed-search-bar { display:flex; gap:10px; margin:20px 0 16px; align-items:center; flex-wrap:wrap; }
+  .ed-search-bar input { padding:8px 14px; border:1px solid #c5d6e3; border-radius:6px; font-size:13px; font-family:inherit; width:260px; outline:none; }
+  .ed-search-bar input:focus { border-color:var(--fin-primary); }
+  .ed-table-wrap { background:#fff; border:1px solid #dde6ef; border-radius:10px; overflow:hidden; }
+  .ed-table { width:100%; border-collapse:collapse; }
+  .ed-table thead tr { background:var(--fin-primary); }
+  .ed-table thead th { color:#fff; font-size:12px; font-weight:600; padding:10px 12px; text-align:left; white-space:nowrap; }
+  .ed-table tbody tr { border-bottom:1px solid #edf1f5; transition:background 0.08s; }
+  .ed-table tbody tr:nth-child(even) { background:#F8FAFB; }
+  .ed-table tbody tr:hover { background:#f0f6fb !important; }
+  .ed-table tbody td { padding:8px 10px; font-size:13px; vertical-align:middle; }
+  .ed-select { padding:5px 8px; border:1px solid #c5d6e3; border-radius:5px; font-size:12px; font-family:inherit; background:#fff; outline:none; cursor:pointer; width:100%; }
+  .ed-select.cerrado { background:#C6EFCE; color:#276221; border-color:#276221; font-weight:600; }
+  .ed-select.negociacion { background:#FFF2CC; color:#7D5A00; border-color:#c8a200; font-weight:600; }
+  .ed-select.sin-interes { background:#FFE0E0; color:#9a1e24; border-color:#BC262E; }
+  .ed-select.sin-contacto { background:#F1EFE8; color:#444; }
+  .ed-mat-input { width:52px; padding:5px 6px; border:1px solid #c5d6e3; border-radius:5px; font-size:12px; font-family:inherit; text-align:center; outline:none; }
+  .ed-mat-input:focus { border-color:var(--fin-primary); }
+  .ed-prog-header { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; margin-bottom:3px; }
+  .ed-prog-flm { color:#0C5580; }
+  .ed-prog-nlm { color:#5A2D8A; }
+  .ed-socia-badge { display:inline-block; padding:2px 8px; border-radius:10px; font-size:10px; font-weight:700; }
+  .ed-socia-yes { background:#E3F0FF; color:#0C5580; }
+  .ed-socia-no  { background:#F1EFE8; color:#888; }
+  .ed-save-btn { padding:4px 12px; background:var(--fin-primary); color:#fff; border:none; border-radius:5px; font-size:11px; font-family:inherit; cursor:pointer; }
+  .ed-save-btn:hover { background:var(--fin-mid); }
+  .ed-save-btn.saved { background:#276221; }
+
+  footer { background: var(--fin-primary); color: var(--fin-pale); padding: 12px 28px; font-size: 11px; display: flex; justify-content: space-between; margin-top: 32px; }
+  footer a { color: var(--fin-pale); text-decoration: none; }
+  footer a:hover { color: #fff; }
+
+  /* Toast */
+  #toast { position: fixed; bottom: 28px; right: 28px; background: var(--fin-dark); color: #fff; padding: 12px 20px; border-radius: 8px; font-size: 13px; opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 9999; }
+  #toast.show { opacity: 1; }
+
+  @media (max-width: 1100px) { .kpi-strip { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 750px) { .kpi-strip { grid-template-columns: repeat(2, 1fr); } .dash-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-area">
+    <img src="data:image/png;base64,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" alt="Fundación Industrial Navarra" height="80" style="display:block;">
+    <div>
+      <div class="logo-text">FUNDACIÓN INDUSTRIAL NAVARRA</div>
+      <div class="logo-sub">FIN Academy — Matriz de Segmentación</div>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:12px;">
+    <span style="color:var(--fin-pale);font-size:12px;" id="last-update"></span>
+    <span class="badge">FIRST &amp; NEXT LEVEL</span>
+  </div>
+</header>
+
+<nav>
+  <button class="active" onclick="switchTab('matriz')">Matriz empresas</button>
+  <button onclick="switchTab('dashboard')">Dashboard</button>
+  <button onclick="switchTab('participantes')">Participantes</button>
+  <button onclick="switchTab('ediciones')">Ediciones</button>
+</nav>
+
+<main>
+
+<!-- Banner de error Supabase -->
+<div id="sb-error-banner" style="display:none;background:#FFF0F0;border:1px solid #BC262E;border-radius:8px;
+     padding:12px 18px;margin-bottom:18px;font-size:13px;color:#7D0000;line-height:1.6;">
+</div>
+
+<!-- ===== TAB: MATRIZ ===== -->
+<div id="tab-matriz" class="view active">
+
+  <div class="kpi-strip" id="kpi-strip"></div>
+
+  <div class="seg-legend">
+    <div class="seg-pill seg-a active" data-seg="A" onclick="toggleSeg(this)"><div class="seg-dot"></div>A — Recurrentes</div>
+    <div class="seg-pill seg-b active" data-seg="B" onclick="toggleSeg(this)"><div class="seg-dot"></div>B — Interés no convertido</div>
+    <div class="seg-pill seg-c active" data-seg="C" onclick="toggleSeg(this)"><div class="seg-dot"></div>C — Nuevos socios</div>
+    <div class="seg-pill seg-d active" data-seg="D" onclick="toggleSeg(this)"><div class="seg-dot"></div>D — Sin contacto previo</div>
+  </div>
+
+  <div class="controls">
+    <input type="text" id="search-input" placeholder="Buscar empresa, contacto..." oninput="renderTable()">
+    <select id="filter-prog" onchange="renderTable()">
+      <option value="">Todos los programas</option>
+      <option value="FLM">First Level (FLM)</option>
+      <option value="NLM">Next Level (NLM)</option>
+      <option value="AMBOS">Ambos programas</option>
+      <option value="NINGUNO">Sin programas</option>
+    </select>
+    <select id="filter-seg" onchange="renderTable()">
+      <option value="">Todos los segmentos</option>
+      <option value="A">Segmento A</option>
+      <option value="B">Segmento B</option>
+      <option value="C">Segmento C</option>
+      <option value="D">Segmento D</option>
+    </select>
+    <button class="btn btn-primary" onclick="openModal(null)">+ Nueva empresa</button>
+    <button class="btn btn-outline" onclick="exportCSV()">Exportar CSV</button>
+    <span class="count-info" id="count-info"></span>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <colgroup>
+        <col style="width:36px">
+        <col style="width:22%">
+        <col style="width:58px">
+        <col style="width:52px">
+
+        <col style="width:52px">
+        <col style="width:52px">
+        <col style="width:52px">
+        <col style="width:52px">
+        <col style="width:52px">
+        <col style="width:52px">
+        <col style="width:52px">
+        <col style="width:14%">
+        <col style="width:16%">
+        <col style="width:68px">
+      </colgroup>
+      <thead>
+        <tr>
+          <th style="text-align:center;">#</th>
+          <th onclick="sortBy('nombre')" style="cursor:pointer;">Empresa <span class="sort-arrow" id="sort-nombre">↕</span></th>
+          <th style="text-align:center;cursor:pointer;" onclick="sortBy('socia')">Socia <span class="sort-arrow" id="sort-socia">↕</span></th>
+          <th style="text-align:center;cursor:pointer;" onclick="sortBy('segmento')">Seg <span class="sort-arrow" id="sort-segmento">↕</span></th>
+
+          <th style="text-align:center;cursor:pointer;font-size:11px;line-height:1.5;background:#BC262E;color:#fff;" onclick="sortBy('flm_ed1')">FLM I Ed.<br><span style="opacity:.7;font-weight:400;">2025</span> <span class="sort-arrow" id="sort-flm_ed1">↕</span></th>
+          <th style="text-align:center;cursor:pointer;font-size:11px;line-height:1.5;background:#BC262E;color:#fff;" onclick="sortBy('flm_ed2')">FLM II Ed.<br><span style="opacity:.7;font-weight:400;">Sep 2026</span> <span class="sort-arrow" id="sort-flm_ed2">↕</span></th>
+          <th style="text-align:center;cursor:pointer;font-size:11px;line-height:1.5;background:#BC262E;color:#fff;" onclick="sortBy('flm_ed3')">FLM III Ed.<br><span style="opacity:.7;font-weight:400;">Feb 2027</span> <span class="sort-arrow" id="sort-flm_ed3">↕</span></th>
+          <th style="text-align:center;cursor:pointer;font-size:11px;line-height:1.5;background:#C75000;color:#fff;" onclick="sortBy('nlm_ed1')">NLM I Ed.<br><span style="opacity:.7;font-weight:400;">2024</span> <span class="sort-arrow" id="sort-nlm_ed1">↕</span></th>
+          <th style="text-align:center;cursor:pointer;font-size:11px;line-height:1.5;background:#C75000;color:#fff;" onclick="sortBy('nlm_ed2')">NLM II Ed.<br><span style="opacity:.7;font-weight:400;">2025</span> <span class="sort-arrow" id="sort-nlm_ed2">↕</span></th>
+          <th style="text-align:center;cursor:pointer;font-size:11px;line-height:1.5;background:#C75000;color:#fff;" onclick="sortBy('nlm_ed3')">NLM III Ed.<br><span style="opacity:.7;font-weight:400;">Sep 2026</span> <span class="sort-arrow" id="sort-nlm_ed3">↕</span></th>
+          <th style="text-align:center;cursor:pointer;font-size:11px;line-height:1.5;background:#C75000;color:#fff;" onclick="sortBy('nlm_ed4')">NLM IV Ed.<br><span style="opacity:.7;font-weight:400;">Feb 2027</span> <span class="sort-arrow" id="sort-nlm_ed4">↕</span></th>
+          <th class="col-cont" style="cursor:pointer;" onclick="sortBy('contacto')">Contacto <span class="sort-arrow" id="sort-contacto">↕</span></th>
+          <th class="col-email" style="cursor:pointer;" onclick="sortBy('email')">Email <span class="sort-arrow" id="sort-email">↕</span></th>
+          <th class="col-act">Acción</th>
+        </tr>
+      </thead>
+      <tbody id="tabla-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ===== TAB: DASHBOARD ===== -->
+<div id="tab-dashboard" class="view">
+  <div class="kpi-strip" id="kpi-dash" style="margin-top:20px;"></div>
+  <div class="dash-grid" style="grid-template-columns:1fr 1fr;">
+
+    <!-- Fila 1: Matrículas por edición (ancho completo) -->
+    <div class="dash-card" style="grid-column:1/-1;">
+      <h3>Matrículas por edición</h3>
+      <div id="matriculas-edicion"></div>
+    </div>
+
+    <!-- Fila 2: Segmentos | Estadísticas programas -->
+    <div class="dash-card">
+      <h3>Distribución por segmento</h3>
+      <div id="seg-bars"></div>
+    </div>
+    <div class="dash-card">
+      <h3>Estadísticas de programas</h3>
+      <div id="prog-stats"></div>
+    </div>
+
+    <!-- Fila 3: Top empresas | Empresas con programa -->
+    <div class="dash-card">
+      <h3>Top empresas por matrículas</h3>
+      <div id="top-empresas"></div>
+    </div>
+    <div class="dash-card">
+      <h3>Empresas con programa activo</h3>
+      <div id="all-participants-list"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ===== TAB: PARTICIPANTES ===== -->
+<div id="tab-participantes" class="view">
+  <div class="controls" style="margin-top:20px;">
+    <input type="text" id="search-part" placeholder="Buscar participante o empresa..." oninput="renderParticipantes()">
+    <select id="filter-part-prog" onchange="renderParticipantes()">
+      <option value="">Todos los programas</option>
+      <option value="FLM">First Level (FLM)</option>
+      <option value="NLM">Next Level (NLM)</option>
+    </select>
+    <select id="filter-part-ed" onchange="renderParticipantes()">
+      <option value="">Todas las ediciones</option>
+      <option value="FLM-1">FLM I Edición</option>
+      <option value="NLM-1">NLM I Edición</option>
+      <option value="NLM-2">NLM II Edición</option>
+    </select>
+    <span class="count-info" id="count-part"></span>
+  </div>
+  <div class="table-wrap" style="margin-top:0;">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:34px">#</th>
+          <th>Nombre y apellidos</th>
+          <th style="width:26%">Empresa</th>
+          <th>Puesto</th>
+          <th style="width:80px;text-align:center">Programa</th>
+          <th style="width:90px;text-align:center">Edición</th>
+        </tr>
+      </thead>
+      <tbody id="part-body"></tbody>
+    </table>
+  </div>
+</div>
+
+</main>
+
+<!-- ===== MODAL ===== -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModalOutside(event)">
+  <div class="modal" id="modal-box">
+    <div class="modal-header">
+      <h2 id="modal-title">Ficha de empresa</h2>
+      <button class="close-btn" onclick="closeModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="modal-id">
+
+      <div class="modal-section">
+        <h3>Datos básicos</h3>
+        <div class="field-grid">
+          <div class="field-group full">
+            <label>Empresa socia *</label>
+            <input type="text" id="m-nombre" placeholder="Nombre completo de la empresa">
+          </div>
+          <div class="field-group">
+            <label>Contacto principal</label>
+            <input type="text" id="m-contacto" placeholder="Nombre y apellidos">
+          </div>
+          <div class="field-group">
+            <label>Cargo</label>
+            <input type="text" id="m-cargo" placeholder="Cargo del contacto">
+          </div>
+          <div class="field-group full">
+            <label>Email directo *</label>
+            <input type="email" id="m-email" placeholder="email@empresa.com">
+          </div>
+          <div class="field-group">
+            <label>Año de alta en FIN</label>
+            <input type="number" id="m-anyo-alta" placeholder="ej: 2026" min="2000" max="2099">
+          </div>
+          <div class="field-group">
+            <label>¿Es empresa socia?</label>
+            <select id="m-es-socia" style="padding:8px 10px;border:1px solid #c5d6e3;border-radius:6px;font-size:13px;font-family:inherit;outline:none;">
+              <option value="1">✓ Sí, es socia FIN</option>
+              <option value="0">— No es socia</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-section">
+        <h3>Segmentación estratégica</h3>
+        <div class="field-group" style="margin-bottom:14px;">
+          <label>Segmento A/B/C/D</label>
+          <div class="seg-selector">
+            <button class="seg-btn seg-a" data-val="A" onclick="selectSeg(this)">A — Recurrente</button>
+            <button class="seg-btn seg-b" data-val="B" onclick="selectSeg(this)">B — Interés no convertido</button>
+            <button class="seg-btn seg-c" data-val="C" onclick="selectSeg(this)">C — Nuevo socio</button>
+            <button class="seg-btn seg-d" data-val="D" onclick="selectSeg(this)">D — Sin contacto previo</button>
+          </div>
+          <input type="hidden" id="m-segmento" value="">
+          <div id="m-seg-warning" style="display:none;margin-top:8px;padding:8px 12px;background:#FFF2CC;border-radius:6px;border-left:3px solid #c8a200;font-size:12px;color:#7D5A00;">
+            ⚠ Esta empresa tiene matrículas cerradas en Ediciones. Cambiar el segmento no borra esos datos — solo modifica la categoría.
+          </div>
+        </div>
+        <div class="field-group">
+          <label>Observaciones (grado de interés · motivos no contratación)</label>
+          <textarea id="m-obs" placeholder="Notas sobre el historial de interés, conversaciones previas, motivos de no contratación..."></textarea>
+        </div>
+      </div>
+
+      <!-- ===== MATRÍCULAS POR EDICIÓN (todas las ediciones) ===== -->
+      <div class="modal-section" id="modal-ed-section">
+        <h3>Matrículas por edición</h3>
+
+        <!-- Cabecera columnas FLM -->
+        <div style="margin-bottom:10px;">
+          <div style="font-size:11px;font-weight:700;color:#BC262E;text-transform:uppercase;letter-spacing:.05em;padding:6px 0 4px;border-bottom:2px solid #BC262E;margin-bottom:10px;">● FIRST LEVEL</div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">
+
+            <!-- FLM I Ed. — histórica -->
+            <div style="background:#F4F9FF;border:1px solid #B0D1D7;border-radius:8px;padding:10px;">
+              <div style="font-size:10px;font-weight:700;color:#BC262E;text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px;">I Edición <span style="color:var(--fin-muted);font-weight:400;">2025</span></div>
+              <div style="display:inline-block;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700;background:#C6EFCE;color:#276221;margin-bottom:8px;">Histórica ✓</div>
+              <div class="field-group">
+                <label>Nº matrículas</label>
+                <input type="number" id="modal-ed-flm_ed1-mat" class="ed-mat-input" placeholder="0" min="0" style="width:80px;">
+              </div>
+            </div>
+
+            <!-- FLM II Ed. -->
+            <div style="background:#F4F9FF;border:1px solid #B0D1D7;border-radius:8px;padding:10px;">
+              <div style="font-size:10px;font-weight:700;color:#BC262E;text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px;">II Edición <span style="color:var(--fin-muted);font-weight:400;">Sep 2026</span></div>
+              <div class="field-group" style="margin-bottom:6px;">
+                <label>Estado</label>
+                <select id="modal-ed-flm_ed2-estado" class="ed-select sin-contacto" onchange="modalEdUpdateBlock('flm_ed2')">
+                  <option value="sin-contacto">Sin contacto</option>
+                  <option value="sin-interes">Sin interés</option>
+                  <option value="negociacion">En negociación</option>
+                  <option value="cerrado">Cerrado ✓</option>
+                </select>
+              </div>
+              <div id="modal-ed-flm_ed2-matblock" style="display:none;">
+                <div class="field-group">
+                  <label id="modal-ed-flm_ed2-matlabel" style="color:#276221;">Matrículas cerradas</label>
+                  <input type="number" id="modal-ed-flm_ed2-mat" class="ed-mat-input" placeholder="0" min="0" style="width:80px;">
+                </div>
+              </div>
+            </div>
+
+            <!-- FLM III Ed. -->
+            <div style="background:#F4F9FF;border:1px solid #B0D1D7;border-radius:8px;padding:10px;">
+              <div style="font-size:10px;font-weight:700;color:#BC262E;text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px;">III Edición <span style="color:var(--fin-muted);font-weight:400;">Feb 2027</span></div>
+              <div class="field-group" style="margin-bottom:6px;">
+                <label>Estado</label>
+                <select id="modal-ed-flm_ed3-estado" class="ed-select sin-contacto" onchange="modalEdUpdateBlock('flm_ed3')">
+                  <option value="sin-contacto">Sin contacto</option>
+                  <option value="sin-interes">Sin interés</option>
+                  <option value="negociacion">En negociación</option>
+                  <option value="cerrado">Cerrado ✓</option>
+                </select>
+              </div>
+              <div id="modal-ed-flm_ed3-matblock" style="display:none;">
+                <div class="field-group">
+                  <label id="modal-ed-flm_ed3-matlabel" style="color:#276221;">Matrículas cerradas</label>
+                  <input type="number" id="modal-ed-flm_ed3-mat" class="ed-mat-input" placeholder="0" min="0" style="width:80px;">
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Cabecera columnas NLM -->
+        <div>
+          <div style="font-size:11px;font-weight:700;color:#5A2D8A;text-transform:uppercase;letter-spacing:.05em;padding:6px 0 4px;border-bottom:2px solid #5A2D8A;margin-bottom:10px;">● NEXT LEVEL</div>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;">
+
+            <!-- NLM I Ed. — histórica -->
+            <div style="background:#FDF6FF;border:1px solid #D4B8F0;border-radius:8px;padding:10px;">
+              <div style="font-size:10px;font-weight:700;color:#5A2D8A;text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px;">I Edición <span style="color:var(--fin-muted);font-weight:400;">2024</span></div>
+              <div style="display:inline-block;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700;background:#C6EFCE;color:#276221;margin-bottom:8px;">Histórica ✓</div>
+              <div class="field-group">
+                <label>Nº matrículas</label>
+                <input type="number" id="modal-ed-nlm_ed1-mat" class="ed-mat-input" placeholder="0" min="0" style="width:80px;">
+              </div>
+            </div>
+
+            <!-- NLM II Ed. — histórica -->
+            <div style="background:#FDF6FF;border:1px solid #D4B8F0;border-radius:8px;padding:10px;">
+              <div style="font-size:10px;font-weight:700;color:#5A2D8A;text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px;">II Edición <span style="color:var(--fin-muted);font-weight:400;">2025</span></div>
+              <div style="display:inline-block;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700;background:#C6EFCE;color:#276221;margin-bottom:8px;">Histórica ✓</div>
+              <div class="field-group">
+                <label>Nº matrículas</label>
+                <input type="number" id="modal-ed-nlm_ed2-mat" class="ed-mat-input" placeholder="0" min="0" style="width:80px;">
+              </div>
+            </div>
+
+            <!-- NLM III Ed. -->
+            <div style="background:#FDF6FF;border:1px solid #D4B8F0;border-radius:8px;padding:10px;">
+              <div style="font-size:10px;font-weight:700;color:#5A2D8A;text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px;">III Edición <span style="color:var(--fin-muted);font-weight:400;">Sep 2026</span></div>
+              <div class="field-group" style="margin-bottom:6px;">
+                <label>Estado</label>
+                <select id="modal-ed-nlm_ed3-estado" class="ed-select sin-contacto" onchange="modalEdUpdateBlock('nlm_ed3')">
+                  <option value="sin-contacto">Sin contacto</option>
+                  <option value="sin-interes">Sin interés</option>
+                  <option value="negociacion">En negociación</option>
+                  <option value="cerrado">Cerrado ✓</option>
+                </select>
+              </div>
+              <div id="modal-ed-nlm_ed3-matblock" style="display:none;">
+                <div class="field-group">
+                  <label id="modal-ed-nlm_ed3-matlabel" style="color:#276221;">Matrículas cerradas</label>
+                  <input type="number" id="modal-ed-nlm_ed3-mat" class="ed-mat-input" placeholder="0" min="0" style="width:80px;">
+                </div>
+              </div>
+            </div>
+
+            <!-- NLM IV Ed. -->
+            <div style="background:#FDF6FF;border:1px solid #D4B8F0;border-radius:8px;padding:10px;">
+              <div style="font-size:10px;font-weight:700;color:#5A2D8A;text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px;">IV Edición <span style="color:var(--fin-muted);font-weight:400;">Feb 2027</span></div>
+              <div class="field-group" style="margin-bottom:6px;">
+                <label>Estado</label>
+                <select id="modal-ed-nlm_ed4-estado" class="ed-select sin-contacto" onchange="modalEdUpdateBlock('nlm_ed4')">
+                  <option value="sin-contacto">Sin contacto</option>
+                  <option value="sin-interes">Sin interés</option>
+                  <option value="negociacion">En negociación</option>
+                  <option value="cerrado">Cerrado ✓</option>
+                </select>
+              </div>
+              <div id="modal-ed-nlm_ed4-matblock" style="display:none;">
+                <div class="field-group">
+                  <label id="modal-ed-nlm_ed4-matlabel" style="color:#276221;">Matrículas cerradas</label>
+                  <input type="number" id="modal-ed-nlm_ed4-mat" class="ed-mat-input" placeholder="0" min="0" style="width:80px;">
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+      <!-- ===== FIN SECCIÓN MATRÍCULAS POR EDICIÓN ===== -->
+
+      <div class="modal-section" id="modal-part-section" style="display:none;">
+        <h3>Participantes registrados</h3>
+        <table class="part-table" id="modal-part-table">
+          <thead><tr><th>Nombre</th><th>Puesto</th><th>Programa</th><th>Edición</th></tr></thead>
+          <tbody id="modal-part-body"></tbody>
+        </table>
+      </div>
+
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:10px;">
+        <button class="btn btn-outline" onclick="closeModal()">Cancelar</button>
+        <button class="btn btn-red" id="btn-delete" onclick="deleteEmpresa()" style="display:none;">Eliminar</button>
+        <button class="btn btn-primary" onclick="saveEmpresa(true)">Guardar cambios</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<!-- ===== TAB: EDICIONES ===== -->
+<div id="tab-ediciones" class="view">
+  <div class="ed-search-bar">
+    <input type="text" id="ed-search" placeholder="Buscar empresa..." oninput="renderEdiciones()">
+    <select id="ed-filter-prog" onchange="renderEdiciones()" style="padding:8px 12px;border:1px solid #c5d6e3;border-radius:6px;font-size:13px;font-family:inherit;background:#fff;outline:none;">
+      <option value="">Todos los programas</option>
+      <option value="FLM">First Level</option>
+      <option value="NLM">Next Level</option>
+    </select>
+    <select id="ed-filter-ed" onchange="renderEdiciones()" style="padding:8px 12px;border:1px solid #c5d6e3;border-radius:6px;font-size:13px;font-family:inherit;background:#fff;outline:none;">
+      <option value="">Todas las ediciones</option>
+      <option value="ed_sep">Sep 2026 (II/III Ed.)</option>
+      <option value="ed_feb">Feb 2027 (III/IV Ed.)</option>
+    </select>
+    <select id="ed-filter-estado" onchange="renderEdiciones()" style="padding:8px 12px;border:1px solid #c5d6e3;border-radius:6px;font-size:13px;font-family:inherit;background:#fff;outline:none;">
+      <option value="">Todos los estados</option>
+      <option value="cerrado">Cerrado ✓</option>
+      <option value="negociacion">En negociación</option>
+      <option value="sin-interes">Sin interés</option>
+      <option value="sin-contacto">Sin contacto</option>
+    </select>
+    <button class="btn btn-primary" onclick="openModal(null)" style="margin-left:auto;">+ Nueva empresa</button>
+    <span class="count-info" id="ed-count"></span>
+  </div>
+
+  <div class="ed-table-wrap">
+    <table class="ed-table">
+      <thead>
+        <tr>
+          <th style="width:34px">#</th>
+          <th style="width:28%;cursor:pointer;" onclick="edSortBy('nombre')">Empresa <span id="edsort-nombre">↕</span></th>
+          <th style="width:70px;text-align:center;cursor:pointer;" onclick="edSortBy('socia')">Socia <span id="edsort-socia">↕</span></th>
+          <th style="width:70px;text-align:center;cursor:pointer;" onclick="edSortBy('segmento')">Seg. <span id="edsort-segmento">↕</span></th>
+          <th colspan="2" style="text-align:center;border-left:3px solid rgba(255,255,255,0.4);background:#BC262E;">
+            <span style="color:#fff;font-weight:700;letter-spacing:.05em;">● FIRST LEVEL</span>
+          </th>
+          <th colspan="2" style="text-align:center;border-left:3px solid rgba(255,255,255,0.4);background:#C75000;">
+            <span style="color:#fff;font-weight:700;letter-spacing:.05em;">● NEXT LEVEL</span>
+          </th>
+          <th style="width:60px;text-align:center">Guardar</th>
+        </tr>
+        <tr>
+          <th style="background:var(--fin-mid);"></th>
+          <th style="background:var(--fin-mid);"></th>
+          <th style="background:var(--fin-mid);"></th>
+          <th style="background:var(--fin-mid);"></th>
+          <th style="font-size:11px;text-align:center;cursor:pointer;border-left:3px solid rgba(255,255,255,0.4);background:#BC262E;color:#fff;" onclick="edSortBy('flm_ed2')">II Ed · Sep 26 <span id="edsort-flm_ed2">↕</span></th>
+          <th style="font-size:11px;text-align:center;cursor:pointer;background:#BC262E;color:#fff;" onclick="edSortBy('flm_ed3')">III Ed · Feb 27 <span id="edsort-flm_ed3">↕</span></th>
+          <th style="font-size:11px;text-align:center;cursor:pointer;border-left:3px solid rgba(255,255,255,0.4);background:#C75000;color:#fff;" onclick="edSortBy('nlm_ed3')">III Ed · Sep 26 <span id="edsort-nlm_ed3">↕</span></th>
+          <th style="font-size:11px;text-align:center;cursor:pointer;background:#C75000;color:#fff;" onclick="edSortBy('nlm_ed4')">IV Ed · Feb 27 <span id="edsort-nlm_ed4">↕</span></th>
+          <th style="background:var(--fin-mid);"></th>
+        </tr>
+      </thead>
+      <tbody id="ed-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<footer>
+  <span>fundacionindustrialnavarra.com · FIN Academy</span>
+  <span id="footer-date"></span>
+</footer>
+
+<script>
+// ====================================================
+// DATA
+// ====================================================
+const PARTICIPANTS = [
+  // FLM I Edición
+  {nombre:"CARLOS INÉS BARTOLOMÉ",empresa:"TEDCAS",puesto:"INGENIERO SENIOR EN EXCELENCIA OPERACIONAL",programa:"FLM",edicion:1},
+  {nombre:"MARTA LUZÁN ONRUBIA",empresa:"COLEGIO OFICIAL DE INGENIEROS INDUSTRIALES DE NAVARRA",puesto:"RESPONSABLE COLEGIADOS Y EMPLEO",programa:"FLM",edicion:1},
+  {nombre:"ASIER ZEBERIO ISTÚRIZ",empresa:"FRENOS IRUÑA, S.A.L.",puesto:"DIRECTOR DE COMPRAS",programa:"FLM",edicion:1},
+  {nombre:"SAIOA ERVITI LARUMBE",empresa:"FUNDACION INDUSTRIAL NAVARRA",puesto:"TÉCNICO DEL ÁREA DE FORMACIÓN",programa:"FLM",edicion:1},
+  {nombre:"SERGIO ZAMBRANO LÓPEZ",empresa:"INSTALACIONES TERMICAS YERMO",puesto:"RESPONSABLE DEL ÁREA DEL AGUA",programa:"FLM",edicion:1},
+  {nombre:"ANDRES ROJAS GUARNIZO",empresa:"LIEBHERR INDUSTRIAS METALICAS S.A.",puesto:"TÉCNICO DE CALIDAD DE PRODUCCIÓN",programa:"FLM",edicion:1},
+  {nombre:"DAVID ÁLVAREZ DE LUCAS",empresa:"MAPSA S. COOP (MANUFACTURAS DEL ALUMINIO PAMPLONA)",puesto:"COORDINADOR",programa:"FLM",edicion:1},
+  {nombre:"MAXIMO SANTESTEBAN CIZUR",empresa:"METÁLICAS ZUHER S.A.",puesto:"JEFE DE TALLER",programa:"FLM",edicion:1},
+  {nombre:"MARIO ZURBANO PEÑAS",empresa:"METÁLICAS ZUHER S.A.",puesto:"JEFE DE PRODUCCIÓN",programa:"FLM",edicion:1},
+  {nombre:"ARGILOAIN ARAGON IROZ",empresa:"MUTUA NAVARRA",puesto:"RESPONSABLE GESTIÓN DE TALENTO",programa:"FLM",edicion:1},
+  {nombre:"ADRIÁN GÓMEZ ELIZALDE",empresa:"MUTUA NAVARRA",puesto:"CTO",programa:"FLM",edicion:1},
+  {nombre:"IÑIGO LORENTE ALVAREZ",empresa:"MUTUA NAVARRA",puesto:"RESPONSABLE MARKETING Y EMPRESA SALUDABLE",programa:"FLM",edicion:1},
+  {nombre:"JOSE MARIA SANZ ARZOZ",empresa:"PAPELES EL CARMEN S.A.U.",puesto:"RESPONSABLE PRODUCCIÓN",programa:"FLM",edicion:1},
+  {nombre:"GORKA URSUA OÑEDERRA",empresa:"PERBAY SA",puesto:"INGENIERO MECÁNICO",programa:"FLM",edicion:1},
+  {nombre:"LEIRE VILARIÑO ARBIZU",empresa:"QUESOS LA VASCO NAVARRA S.A.",puesto:"COORDINADORA DPTO. EXPORTACIÓN",programa:"FLM",edicion:1},
+  {nombre:"DANIEL MARTIN ERICE SUAREZ",empresa:"SOLIDUS SOLUTIONS VIDECART S.A.",puesto:"ENCARGADO DE TURNO",programa:"FLM",edicion:1},
+  {nombre:"ELENA MUGUETA ECHARTE",empresa:"TASUBINSA S.A.",puesto:"DTRA. SISTEMAS DE GESTIÓN",programa:"FLM",edicion:1},
+  {nombre:"MIKEL SOTO MARTÍNEZ",empresa:"TUTTI PASTA S.A",puesto:"JEFE DE TURNO",programa:"FLM",edicion:1},
+  {nombre:"BRUNO ALONSO IZQUIERDO",empresa:"WEHL & PARTNER IBERICA RAPID PROTOTYPING SL",puesto:"RESPONSABLE DPTO. RP-RPM",programa:"FLM",edicion:1},
+  {nombre:"IMANOL PEDROARENA LOPERENA",empresa:"WEHL & PARTNER IBERICA RAPID PROTOTYPING SL",puesto:"RESPONSABLE DPTO. CNC-RT",programa:"FLM",edicion:1},
+  {nombre:"BEATRIZ RODRÍGUEZ GALLEGO",empresa:"WEHL & PARTNER IBERICA RAPID PROTOTYPING SL",puesto:"RESPONSABLE DPTO. OPERACIONES",programa:"FLM",edicion:1},
+  {nombre:"LANDER ALKIZA RAMIRO",empresa:"WEHL GREEN PARTNERS SL",puesto:"DIRECTOR TÉCNICO",programa:"FLM",edicion:1},
+  // NLM I Edición
+  {nombre:"VICENTE CORDÓN DIEZ",empresa:"GRUPO INDUSTRIAL DE MANTENIMIENTO AVANZADO DE NAVARRA (GIMA)",puesto:"",programa:"NLM",edicion:1},
+  {nombre:"ANTONIO JOSÉ GÓMEZ BLÁZQUEZ",empresa:"LIZARTE S.A.",puesto:"",programa:"NLM",edicion:1},
+  {nombre:"RAQUEL HUARTE GARCÍA",empresa:"LIZARTE S.A.",puesto:"",programa:"NLM",edicion:1},
+  {nombre:"RICARDO MURO BAGLIETTO",empresa:"BAGLINOX S.L.",puesto:"",programa:"NLM",edicion:1},
+  {nombre:"VIRGINIA DUFUR ARTETA",empresa:"BAGLINOX S.L.",puesto:"",programa:"NLM",edicion:1},
+  {nombre:"XABIER MURO BAGLIETTO",empresa:"BAGLINOX S.L.",puesto:"",programa:"NLM",edicion:1},
+  {nombre:"JUAN JOSE SALAS RODRIGUEZ",empresa:"DELMON GROUP IBERICA, S.A.U.",puesto:"",programa:"NLM",edicion:1},
+  {nombre:"JOSE LUIS GUIBERT BAYONA",empresa:"EGA PERFIL S.L.",puesto:"",programa:"NLM",edicion:1},
+  {nombre:"PABLO AGUIRRE REDONDO",empresa:"AMIXALAN ENERGY AND SOLUTIONS, S.L.",puesto:"",programa:"NLM",edicion:1},
+  {nombre:"IGOR GARÍN LASHERAS",empresa:"ALUMBRADO TECNICO PUBLICO S.A. (ATP ILUMINACIÓN)",puesto:"",programa:"NLM",edicion:1},
+  {nombre:"MAITE MENDOZA ALDAVE",empresa:"INGENIALMA S.L.",puesto:"",programa:"NLM",edicion:1},
+  {nombre:"DANIEL GARCIA PERALTA",empresa:"INGENIALMA S.L.",puesto:"",programa:"NLM",edicion:1},
+  {nombre:"BERTA URIZ CASAUCAU",empresa:"NAVARRA DE SUELO Y VIVIENDA S.A. (NASUVINSA)",puesto:"",programa:"NLM",edicion:1},
+  {nombre:"IZAGA MADURGA ARCELUS",empresa:"NAVARRA DE SUELO Y VIVIENDA S.A. (NASUVINSA)",puesto:"",programa:"NLM",edicion:1},
+  {nombre:"LLADÓ LOPEZ MINA",empresa:"NAVARRA DE SUELO Y VIVIENDA S.A. (NASUVINSA)",puesto:"",programa:"NLM",edicion:1},
+  {nombre:"FERNANDO TEBERIO BERDUN",empresa:"ANTERAL S.L.",puesto:"",programa:"NLM",edicion:1},
+  {nombre:"FERNANDO REDÍN ITÓIZ",empresa:"REDIN Y BECERRA SL (REYBESA)",puesto:"",programa:"NLM",edicion:1},
+  {nombre:"DANIEL ROMANOS SORIA",empresa:"FORMACION INTEGRAL AULA MASTER S.L.",puesto:"",programa:"NLM",edicion:1},
+  {nombre:"DIEGO REDÍN ITÓIZ",empresa:"AUTOMATISMOS Y CARRETILLAS S.L.",puesto:"",programa:"NLM",edicion:1},
+  {nombre:"IÑIGO CALDERÓN URÍSZAR-ALDACA",empresa:"NORDEX ENERGY SPAIN S.A.U.",puesto:"",programa:"NLM",edicion:1},
+  {nombre:"MIRIAN JANICES CARLOSENA",empresa:"NORDEX ENERGY SPAIN S.A.U.",puesto:"",programa:"NLM",edicion:1},
+  {nombre:"ALFONSO URRIZBURU SANTOS",empresa:"VERIDAS DIGITAL AUTHENTICATION SOLUTIONS, S.L.",puesto:"",programa:"NLM",edicion:1},
+  {nombre:"EDUARDO MATA FERRER",empresa:"VERIDAS DIGITAL AUTHENTICATION SOLUTIONS, S.L.",puesto:"",programa:"NLM",edicion:1},
+  {nombre:"GEMMA MURILLO LECUMBERRI",empresa:"CLINICA UNIVERSIDAD DE NAVARRA",puesto:"",programa:"NLM",edicion:1},
+  {nombre:"ELENA ALEMÁN ÁLVAREZ",empresa:"COLEGIO OFICIAL DE INGENIEROS INDUSTRIALES DE NAVARRA",puesto:"",programa:"NLM",edicion:1},
+  // NLM II Edición
+  {nombre:"AITOR EGUREN OLABE",empresa:"AMIXALAN ENERGY AND SOLUTIONS, S.L.",puesto:"Operations Manager",programa:"NLM",edicion:2},
+  {nombre:"IGNACIO CASADO MORALES",empresa:"AMIXALAN ENERGY AND SOLUTIONS, S.L.",puesto:"Deputy CEO",programa:"NLM",edicion:2},
+  {nombre:"IÑIGO MURO BAGLIETTO",empresa:"BAGLINOX S.L.",puesto:"Director de operaciones",programa:"NLM",edicion:2},
+  {nombre:"MANUEL URRA ANTONIO",empresa:"BAGLINOX S.L.",puesto:"Responsable Exportación y Marketing",programa:"NLM",edicion:2},
+  {nombre:"JAVIER LEZAUN GOÑI",empresa:"CONSTRUCCIONES ECAY",puesto:"Director de operaciones",programa:"NLM",edicion:2},
+  {nombre:"EDUARDO MANERO SÁNCHEZ",empresa:"PAPELES EL CARMEN S.A.U.",puesto:"Controller",programa:"NLM",edicion:2},
+  {nombre:"YON GARCÍA ARISTEGUI",empresa:"EUSKRON SL",puesto:"Gerente",programa:"NLM",edicion:2},
+  {nombre:"JOSÉ ANTONIO MIGUEL MUÑOZ",empresa:"FRENOS IRUÑA, S.A.L.",puesto:"Gestor",programa:"NLM",edicion:2},
+  {nombre:"MARINA DE CARLOS PEÑA",empresa:"IBEREMBAL S.L.",puesto:"Responsable producción y planificación",programa:"NLM",edicion:2},
+  {nombre:"EVA MARTÍNEZ FERNÁNDEZ",empresa:"IBEREMBAL S.L.",puesto:"Responsable producción y planificación",programa:"NLM",edicion:2},
+  {nombre:"JAVIER HUALDE GUILLÉN",empresa:"LIZARTE S.A.",puesto:"Director de calidad",programa:"NLM",edicion:2},
+  {nombre:"JORGE BOBADILLA FLORISTÁN",empresa:"LIZARTE S.A.",puesto:"Director de I+D",programa:"NLM",edicion:2},
+  {nombre:"CARMEN PÉREZ MIGUEL",empresa:"NAVARRA DE SUELO Y VIVIENDA S.A. (NASUVINSA)",puesto:"Directora",programa:"NLM",edicion:2},
+  {nombre:"LAURA LORENZO LACALLE",empresa:"NAVARRA DE SUELO Y VIVIENDA S.A. (NASUVINSA)",puesto:"Directora",programa:"NLM",edicion:2},
+  {nombre:"RAQUEL ROLDÁN CARRERA",empresa:"PINTURAS LANA 3, S.L.",puesto:"Directora industrial",programa:"NLM",edicion:2},
+  {nombre:"IRATI BERRUEZO CONDÓN",empresa:"ELECTRA VALDIZARBE, S.A.",puesto:"Directora general",programa:"NLM",edicion:2},
+  {nombre:"ITXASO LABAYEN GOÑI",empresa:"NORDEX ENERGY SPAIN S.A.U.",puesto:"Senior Project Manager",programa:"NLM",edicion:2},
+  {nombre:"JUANMA OSORIO MARTÍNEZ",empresa:"NORDEX ENERGY SPAIN S.A.U.",puesto:"Senior Project Manager",programa:"NLM",edicion:2},
+  {nombre:"OIER GOÑI SALVADOR",empresa:"SOLIDUS SOLUTIONS VIDECART S.A.",puesto:"Responsable de producción",programa:"NLM",edicion:2},
+  {nombre:"BEATRIZ PÉREZ FABO",empresa:"URTASUN TECNOLOGÍA ALIMENTARIA S.L.",puesto:"HR Manager",programa:"NLM",edicion:2},
+  {nombre:"JOSÉ JAVIER FABO UCAR",empresa:"URTASUN TECNOLOGÍA ALIMENTARIA S.L.",puesto:"Operations Manager",programa:"NLM",edicion:2},
+];
+
+// ====================================================
+// BUILD COMPANY DATABASE
+// ====================================================
+function buildCompanyDB() {
+  const db = {};
+  const FIN_SOCIAS = ["ALMAMEAT S.L.U.","ALUMBRADO TECNICO PUBLICO S.A. (ATP ILUMINACIÓN)","AMTP ZALAIN (ARCELORMITALL)","AN S.COOP. (GRUPO AN)","ANKAPODOL S.L.","ANTERAL S.L.","ANTONIO ERRO Y EUGUI, SA","APTIV S&P MOBILITY SERVICES SPAIN, S.L. (DELPHI)","AQUATEC SOLUCIONES MEDIOAMBIENTALES, S.A. (VEOLIA)","ARPA A&C S.L.","ATECNA S.A.L.","AVIENT ESPAÑA, S.L.U.","AYANZ CAPITAL INVESTMENTS S.L. (EOSOL)","AZ METROLOGY","AZKOYEN VENDING & PAYMENT SOLUTIONS, S.L.U.","BACAICOA INDUSTRIAS PLASTICAS S.A.","BAGLINOX S.L.","BEEPLANET FACTORY S.L.","BEESY, GESTION DE PROYECTOS, S.L.","BERIBERSA SERVICIOS S.L. (HOTEL EL TORO)","BERRY SUPERFOS PAMPLONA S.A. (AMCOR)","BIGD DISEÑO E INNOVACION SLU","CAJA DE CRÉDITO DE LOS INGENIEROS SOCIEDAD COOPERATIVA DE CR","CAL INDUSTRIAL S.L.","CARLOS MANGADO BELOQUI","CEBI ELECTROMECHANICAL COMPONENTS SPAIN S.A.","CEE CANRASO AMIMET (AMIMET)","CIMA NUEVAS TECNOLOGIAS INFORMATICAS (CIMANTI)","CLAVE MAYOR S.G.E.I.C. S.A.","CLINICA UNIVERSIDAD DE NAVARRA","COCUUS SYSTEM IBERICA","COFFEE HORECA, S.L.U. (CALIDAD PASCUAL S.A.U)","COLEGIO OFICIAL DE INGENIEROS INDUSTRIALES DE NAVARRA","COMERCIAL NAVARRA DE PROTECCION S.L. (CONAPRO)","COMPUTADORES NAVARRA S.A. (CONASA)","CONATEL TELECOMUNICACIONES","CONGELADOS DE NAVARRA S.A.U.","CONSTRUCCIONES ECAY","CONSULTORES GRUPO DELTA PAMPLONA SL","CONTEC INGENIERÍA-ARQUITECTURA, S.L.","CORLAGO HOLDING S.L.","CYC CONSULTORIA Y COMUNICACIONES SI , SL","DANA AUTOMOCION, S.A.","DAS-NANO S.L.","DECIDATA S.L.","DESGUACES LA CABAÑA S.L.","DINABI INDUSTRIA Y DESARROLLO S.L.","EDS INGENIERIA Y MONTAJES S.A.","EGA PERFIL SL","EL CARMEN PACKAGING SOLUTIONS","ELABORADOS NATURALES DE LA RIBERA DEL EBRO S.L.","ELECTRA VALDIZARBE S.A.","ELECTRICIDAD RAMOS Y CIA, S.L.","ELECTRODOMESTICOS JATA S.A.","ELECTROLUMEN (ELECTRIFICACIONES LUMEN SA)","ELEKTRA S.A.","EMBALAJES ANDUSAN SL","EMBEGA S.COOP.","ESCALERAS AGUERRI SL","ESTAMPACIONES MAYO, S.A.","ESTRUCTURAS PARA ENERGIAS RENOVABLES SL (EPER)","EUSKRON S.L.","EXCAVACIONES FERMIN OSES SL","EXPOSICION Y CONSERVACION DE ALIMENTOS SA (EXKAL)","F. SUESCUN CONSTRUCCIONES S.L.","FLEXNGATE NAVARRA SL","FLORETTE IBÉRICA S.L.U","FLUITECNIK","FOCKE MELER GLUING SOLUTIONS, S.A. (MELER)","FRENOS IRUÑA, S.A.L.","GEISER PHARMA S.L.U.","GELAGRI IBERICA S.L.","GENERAL MILLS SAN ADRIAN, SL UNIPERSONAL","GEOALCALI","GESINOR SERVICIO DE PREVENCION SL","GESTAMP NAVARRA S.A.","GKN AYRA SERVICIO S.A.","GM GLOBAL SOLUTIONS","GRAFICAS CEMS SL","GRAFICAS ESTELLA SL","GRAFTECH IBERICA, S.L.","GRUPO EMPRESARIAL ENHOL SL","GRUPO INDUSTRIAL DE MANTENIMIENTO AVANZADO DE NAVARRA (GIMA)","GRUPO K REFRIGERACION SL. (KOXKA)","GUARDIAN INDUSTRIES NAVARRA, S.L.U.","GUREAK NAVARRA","GURPEA INDUSTRIAL, S.L.U.","HARINERA DEL MAR SIGLO XXI, S.L.U.","HARIVENASA SL.","HEXPOL CORELLA S.A ( UNICA MEZCLAS)","HIDRO RUBBER IBERICA S.A.","HYDRO EXTRUSION SPAIN S.A.U.","IBEREMBAL, SL","IED ELECTRONICS SOLUTIONS S.L.","IGUALATORIO MÉDICO QUIRÚRGICO Y DE ESPECIALIDADES DE NAVARRA","INDUSTRIAL AUGMENTED REALITY S.L. (IAR)","INDUSTRIAL BARRANQUESA S.A.","INDUSTRIAS ALIMENTARIAS DE NAVARRA S.A.U.(IAN)","INDUSTRIAS DEL CAUCHO SL.","INDUSTRIAS LANEKO SAL","INDUSTRIAS METALICAS TERU SA","INDUSTRIAS NAVARRAS DEL PLASTICO REFORZADO S.L. (INPRE)","INGENIALMA S.L.","INGETEAM POWER TECHNOLOGY, S.A.","INPLASTIC S.A","INSTRUMENTACIÓN Y COMPONENTES S.A. (INYCOM)","INTERMALTA S.A.","IRUÑA TECNOLOGIAS DE AUTOMATIZACION S.L.","ISRINGHAUSEN SPAIN S.L.U.","JOB ACCOMMODATION S.L.","JOFEMAR, S.A.","KAROSSERIEWERKE DRESDEN ESPAÑA S.L.U. (KWD AUTOMOTIVE)","KAYSER AUTOMOTIVE IBÉRICA S.L.","KERSIA IBERICA SLU","KNORR-BREMSE PAMPLONA S.L.U.","LA INFORMACION SA","LABORATORIOS CINFA S.A.","LABORATORIOS OJER PHARMA SL","LACUNZA HERMANOS, S.L.","LACUNZA KALOR GROUP SAL","LIEBHERR INDUSTRIAS METALICAS S.A.","LIZARTE S.A.","LOGISNEXT MANUFACTURING EUROPE S.A.","LOXIN 2002, S.L.","LOZYS PHARMACEUTICALS S.L","MAGNESITAS NAVARRAS S.A.","MAGOTTEAUX NAVARRA S.A.","MAIER NAVARRA, S.L.U","MAINATE, S.A.","MANUFACTURAS ALCO SA","MAPSA S. COOP (MANUFACTURAS DEL ALUMINIO PAMPLONA)","MARKIBAR INNOVACION S.L.","MARTIKO S.A.","MECANIZADO DE PRECISIÓN NAVARRA, S.A. (MECAPRENA)","METÁLICAS ZUHER S.A.","MICROLAN AEROSPACE S.L.","MONBAKE GRUPO EMPRESARIAL SAU","MONDELEZ ESPAÑA GALLETAS PRODUCTION S.L.U.","MONTAJES ELECTRICOS ALBA SAL","MOTHERSON SAS AUTOMOTIVE","MTORRES DISEÑOS INDUSTRIALES S.A.U.","MUTUA NAVARRA","NABRAWIND TECHNOLOGIES, SL","NAVARRA DE SUELO Y VIVIENDA S.A. (NASUVINSA)","NAVARRA DE TRATAMIENTO DEL AGUA SL (WASSERLAB)","NAVARRO ARAGONESA DE FORRAJES SAU (GRUPO OSES NAFOSA)","NORDEX ENERGY SPAIN S.A.U.","NTV LOGISTICA S.A.","NUEVO SISTEMA MODULAR SL","ORBITAL CRITICAL SYSTEMS S.L.","PERFILES NAVARRA S.L. (PERFINASA)","PIHER SENSORS & CONTROLS S.A.","PLANNER DAVID ARRATIBEL COMUNICACIÓN S.L.","PLANTAS DE NAVARRA, S.A. (PLANASA)","PLASTICOS BRELLO, S.L.","PRECILASER SLL","PRECOCINADOS FRISA SL","PREFABRICADOS Y MONTAJES PREMO S.L.","PREVENCONTROL S.A.","PRODUCTOS NATURALES DE LA VEGA SL","PRODUCTOS TREVIJANO S.L.","PROFIT IMPACT ACMP S.L. (ACMP)","PROTECCION Y DETECCION DE INCENDIOS S.L.","PROYECTOS Y SERVICIOS DE INGENIERÍA Y ARQUITECTURA ARQUINSER","R-ECO AUTO PARTS SL","REDIN Y BECERRA SL (REYBESA)","REPLASA ADVANCED MATERIALS, S.A.","RIOS RENOVABLES SLU","ROCKWOOL PENÍNSULAR S.A.U.","SAKANA S. COOP","SALTOKI S.A.","SAYER TECHNOLOGIES SL.","SAYGOM AUTOMATION 2015, S.L.","SCHMIDT CLEMENS SPAIN","SCHNEIDER ELECTRIC PUENTE LA REINA","SE BORDNETZE SPAIN S.L.U.","SEGURIDAD INDUSTRIAL, S.A. (SEINSA)","SERTECQ MANTENIMIENTO INTEGRAL S.L.","SERVICIOS DE LA COMARCA DE PAMPLONA","SERVICIOS ECOLOGICOS NAVARRA S.L.","SEYTEC MACHINERY S.L.","SGS TECNOS S.A.","SIEMENS GAMESA RENEWABLE ENERGY INNOVATION & TECHNOLOGY","SINASE ACEROS Y SERVICIOS S.A.","SKF ESPAÑOLA, S.A","SMART COMFORT, S.L.","SMURFIT WESTROCK NAVARRA S. A.","SOCIEDAD ANONIMA DE PREFORMADOS METALICOS S.A. (SAPREM)","SOLIDUS SOLUTIONS VIDECART S.A.","SOLUCIONES TECNICAS INTEGRALES NORLAND S.L. (STI NORLAND)","STOROPACK ESPAÑA S.L.U.","SUMELEC NAVARRA S.L.","SUMINISTROS ELÉCTRICOS GABYL S. A.","SUNGROW IBERICA S.A.U.","TABAR INSTALACIONES INDUSTRIALES DE FLUIDOS S.L","TAFALLA IRON FOUNDRY, S. COOP. (FAGOR)","TAFAME SA","TALLERES OLAONA S.L.","TASUBINSA S.A.","TID TECNICAS INDUSTRIALES EN DECORACION","TIMAC AGRO ESPAÑA S.A.","TIRUÑA SL","TRANS JAYLO S.A.","TRANSFORMADOS RUIZ S.L.U.","TRANSPORTS CIUTAT COMTAL S.A. (MOVENTIS TCC)","TRENES DE NAVARRA SA (TRENASA)","TROQUELERIA JOSA SL.","TUTTI PASTA S.A","ULTRACONGELADOS VIRTO S.A.U.","URTASUN TECNOLOGÍA ALIMENTARIA S.L.","VALCO MELTON, S.L.U.","VALORTIC SERVICIOS INFORMATICOS , S.L.","VALSAY S.L.","VELITES FITNESS S.L.","VICARLI LOGISTICA S.L.U","VIRU IBERICA S.L.","VISCOFAN S.A.","VITIO MEDICAL S.L.","VOLKSWAGEN NAVARRA","WEHL & PARTNER IBERICA RAPID PROTOTYPING SL","WISCO ESPAÑOLA S.A.","ZABALA INNOVATION CONSULTING S.A.","ZF GROUP (TRW AUTOMOTIVE ESPAÑA SLU)","ZUCAMI POULTRY EQUIPMENT SL."];
+
+  // Companies with known program history
+  const CON_PROGRAMAS = {
+    "ALUMBRADO TECNICO PUBLICO S.A. (ATP ILUMINACIÓN)": {flm:[],nlm:[1],segmento:"A"},
+    "AMIXALAN ENERGY AND SOLUTIONS, S.L.": {flm:[],nlm:[1,2],segmento:"A"},
+    "ANTERAL S.L.": {flm:[],nlm:[1],segmento:"A"},
+    "BAGLINOX S.L.": {flm:[],nlm:[1,2],segmento:"A"},
+    "CLINICA UNIVERSIDAD DE NAVARRA": {flm:[],nlm:[1],segmento:"A"},
+    "COLEGIO OFICIAL DE INGENIEROS INDUSTRIALES DE NAVARRA": {flm:[1],nlm:[1],segmento:"A"},
+    "CONSTRUCCIONES ECAY": {flm:[],nlm:[2],segmento:"A"},
+    "ELECTRA VALDIZARBE, S.A.": {flm:[],nlm:[2],segmento:"A"},
+    "EUSKRON SL": {flm:[],nlm:[2],segmento:"A"},
+    "FRENOS IRUÑA, S.A.L.": {flm:[1],nlm:[2],segmento:"A"},
+    "IBEREMBAL S.L.": {flm:[],nlm:[2],segmento:"A"},
+    "INGENIALMA S.L.": {flm:[],nlm:[1],segmento:"A"},
+    "LIEBHERR INDUSTRIAS METALICAS S.A.": {flm:[1],nlm:[],segmento:"A"},
+    "LIZARTE S.A.": {flm:[],nlm:[1,2],segmento:"A"},
+    "MAPSA S. COOP (MANUFACTURAS DEL ALUMINIO PAMPLONA)": {flm:[1],nlm:[],segmento:"A"},
+    "METÁLICAS ZUHER S.A.": {flm:[1],nlm:[],segmento:"A"},
+    "MUTUA NAVARRA": {flm:[1],nlm:[],segmento:"A"},
+    "NAVARRA DE SUELO Y VIVIENDA S.A. (NASUVINSA)": {flm:[],nlm:[1,2],segmento:"A"},
+    "NORDEX ENERGY SPAIN S.A.U.": {flm:[],nlm:[1,2],segmento:"A"},
+    "PAPELES EL CARMEN S.A.U.": {flm:[1],nlm:[2],segmento:"A"},
+    "PINTURAS LANA 3, S.L.": {flm:[],nlm:[2],segmento:"A"},
+    "SOLIDUS SOLUTIONS VIDECART S.A.": {flm:[1],nlm:[2],segmento:"A"},
+    "TASUBINSA S.A.": {flm:[1],nlm:[],segmento:"A"},
+    "TUTTI PASTA S.A": {flm:[1],nlm:[],segmento:"A"},
+    "URTASUN TECNOLOGÍA ALIMENTARIA S.L.": {flm:[],nlm:[2],segmento:"A"},
+    "WEHL & PARTNER IBERICA RAPID PROTOTYPING SL": {flm:[1],nlm:[],segmento:"A"},
+    // Non-FIN but have participants
+    "REDIN Y BECERRA SL (REYBESA)": {flm:[],nlm:[1],segmento:"A"},
+    "GRUPO INDUSTRIAL DE MANTENIMIENTO AVANZADO DE NAVARRA (GIMA)": {flm:[],nlm:[1],segmento:"A"},
+    "EGA PERFIL S.L.": {flm:[],nlm:[1],segmento:"A"},
+    "VERIDAS DIGITAL AUTHENTICATION SOLUTIONS, S.L.": {flm:[],nlm:[1],segmento:"A"},
+    "DELMON GROUP IBERICA, S.A.U.": {flm:[],nlm:[1],segmento:"A"},
+  };
+
+  let id = 1;
+  const namesUsed = new Set();
+
+  // Add companies with programs first
+  for (const [nombre, data] of Object.entries(CON_PROGRAMAS)) {
+    const parts = PARTICIPANTS.filter(p => p.empresa === nombre);
+    const matFLM = parts.filter(p=>p.programa==="FLM").length;
+    const matNLM = parts.filter(p=>p.programa==="NLM").length;
+    db[nombre] = {
+      id: id++,
+      nombre,
+      segmento: data.segmento,
+      flm_ediciones: data.flm,
+      nlm_ediciones: data.nlm,
+      mat_flm: matFLM,
+      mat_nlm: matNLM,
+      total_mat: matFLM + matNLM,
+      contacto: "",
+      cargo: "",
+      email: "",
+      obs: "",
+      es_socia_fin: true,
+      participantes: parts
+    };
+    namesUsed.add(nombre.toUpperCase());
+  }
+
+  // Add FIN socias without programs — Segmento D (default)
+  for (const nombre of FIN_SOCIAS) {
+    const key = nombre.toUpperCase();
+    if (!Array.from(namesUsed).some(n => n.includes(key.slice(0,15)) || key.includes(n.slice(0,15)))) {
+      db[nombre] = {
+        id: id++,
+        nombre,
+        segmento: "D",
+        flm_ediciones: [],
+        nlm_ediciones: [],
+        mat_flm: 0,
+        mat_nlm: 0,
+        total_mat: 0,
+        contacto: "",
+        cargo: "",
+        email: "",
+        obs: "",
+        es_socia_fin: true,
+        anyo_alta: null,
+        participantes: []
+      };
+      // Apply C overrides (nuevos socios 2026)
+      const C_2026 = ["CORLAGO HOLDING S.L.","LACUNZA HERMANOS, S.L.","NUEVO SISTEMA MODULAR SL","VIRU IBERICA S.L.","ELECTRICIDAD RAMOS Y CIA, S.L.","TROQUELERIA JOSA SL.","MONBAKE GRUPO EMPRESARIAL SAU","SERVICIOS DE LA COMARCA DE PAMPLONA","DESGUACES LA CABAÑA S.L.","VELITES FITNESS S.L.","MECANIZADO DE PRECISIÓN NAVARRA, S.A. (MECAPRENA)","ESCALERAS AGUERRI SL","TRANSPORTS CIUTAT COMTAL S.A. (MOVENTIS TCC)"];
+      if (C_2026.includes(nombre)) {
+        db[nombre].segmento = "C";
+        db[nombre].anyo_alta = 2026;
+      }
+    }
+  }
+
+  return db;
+}
+
+// ====================================================
+// SUPABASE CONFIG
+// ====================================================
+const SB_URL = 'https://bcgwazomfobdxrlxheyy.supabase.co';
+const SB_KEY = 'sb_publishable_AcbW_EKonNfA5fo7oAZD9A_k3dZ4zxt';
+
+function sbHeaders(extra) {
+  return Object.assign({'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json'}, extra||{});
+}
+function setSyncStatus(message) {
+  const el = document.getElementById('last-update');
+  if (el) el.textContent = message;
+}
+function parseSupabaseJSON(value, fallback) {
+  if (value === null || value === undefined || value === '') return fallback;
+  if (Array.isArray(value) || (typeof value === 'object' && value !== null)) return value;
+  try { return JSON.parse(value); } catch(e) { return fallback; }
+}
+function buildEdDataForEntry(entry, metaOverrides) {
+  const data = Object.assign({}, edData[entry.nombre] || entry.ed_data || {});
+  data.__empresa = Object.assign({}, data.__empresa || {}, {
+    es_socia_fin: entry.es_socia_fin !== undefined ? entry.es_socia_fin : true,
+    deleted: false
+  }, metaOverrides || {});
+  return data;
+}
+function sbRequest(path, options) {
+  const opts = options || {};
+  const headers = sbHeaders(opts.headers || {});
+  return fetch(SB_URL + '/rest/v1/' + path, Object.assign({}, opts, {headers})).then(async response => {
+    const text = await response.text();
+    let payload = null;
+    if (text) {
+      try { payload = JSON.parse(text); } catch(e) { payload = text; }
+    }
+    if (!response.ok) {
+      const parts = [];
+      if (payload && typeof payload === 'object') {
+        if (payload.message) parts.push(payload.message);
+        if (payload.details) parts.push(payload.details);
+        if (payload.hint) parts.push(payload.hint);
+      }
+      throw new Error(parts.join(' | ') || ('HTTP ' + response.status + ' ' + response.statusText));
+    }
+    return payload || [];
+  });
+}
+function sbGet(table, params) {
+  return sbRequest(table + (params ? '?' + params : ''), {method:'GET'});
+}
+function sbPost(table, body) {
+  return sbRequest(table, {method:'POST', headers:{'Prefer': 'return=representation'}, body: JSON.stringify(body)});
+}
+function sbPatch(table, id, body) {
+  return sbRequest(table + '?id=eq.' + encodeURIComponent(id), {method:'PATCH', headers:{'Prefer': 'return=representation'}, body: JSON.stringify(body)});
+}
+function sbDeleteByNombre(table, nombre) {
+  return sbRequest(table + '?nombre=eq.' + encodeURIComponent(nombre), {method:'DELETE', headers:{'Prefer': 'return=representation'}});
+}
+function sbUpsert(table, body) {
+  // Use PATCH with nombre filter — more reliable than merge-duplicates
+  const nombre = encodeURIComponent(body.nombre);
+  return sbRequest(table + '?nombre=eq.' + nombre, {
+    method:'PATCH',
+    headers:{'Prefer': 'return=representation'},
+    body: JSON.stringify(body)
+  }).then(result => {
+    if (Array.isArray(result) && result.length === 0) return sbPost(table, body);
+    return result;
+  });
+}
+
+// ====================================================
+// STATE
+// ====================================================
+let DB = buildCompanyDB();
+let sortCol = 'segmento', sortAsc = true;
+let activeSegs = new Set(['A','B','C','D']);
+let currentTab = 'matriz';
+
+function getCompanies() { return Object.values(DB); }
+
+// ====================================================
+// PERSISTENCE (Supabase is the only persistent source)
+// ====================================================
+function saveDB() {
+  setSyncStatus('Guardando en Supabase...');
+}
+
+function saveEmpresaToSupabase(entry, metaOverrides) {
+  const persistedEdData = buildEdDataForEntry(entry, metaOverrides);
+  edData[entry.nombre] = persistedEdData;
+  const row = {
+    nombre: entry.nombre,
+    segmento: entry.segmento,
+    anyo_alta: entry.anyo_alta || null,
+    contacto: entry.contacto || '',
+    cargo: entry.cargo || '',
+    email: entry.email || '',
+    obs: entry.obs || '',
+    mat_flm: entry.mat_flm || 0,
+    mat_nlm: entry.mat_nlm || 0,
+    total_mat: entry.total_mat || 0,
+    flm_ediciones: JSON.stringify(entry.flm_ediciones || []),
+    nlm_ediciones: JSON.stringify(entry.nlm_ediciones || []),
+    ed_data: JSON.stringify(persistedEdData),
+    updated_at: new Date().toISOString()
+  };
+  return sbUpsert('empresas', row).then(result => {
+    setSyncStatus('Guardado en Supabase: ' + new Date().toLocaleTimeString('es-ES'));
+    return result;
+  }).catch(err => {
+    console.error('Supabase save error:', err);
+    setSyncStatus('Error al guardar en Supabase');
+    showToast('No se pudo guardar en Supabase');
+    throw err;
+  });
+}
+function loadDB() {
+  DB = buildCompanyDB();
+  edData = {};
+}
+
+function loadFromSupabase() {
+  setSyncStatus('Conectando con Supabase...');
+  return sbGet('empresas', 'order=nombre.asc').then(rows => {
+    if (!Array.isArray(rows)) throw new Error('Respuesta inesperada de Supabase');
+    edData = {};
+    rows.forEach(row => {
+      const nombre = row.nombre;
+      if (!nombre) return;
+      // Merge into existing DB entry (keeps participant data)
+      const existing = DB[nombre] || {};
+      const rowEdData = parseSupabaseJSON(row.ed_data, {});
+      const rowMeta = rowEdData.__empresa || {};
+      if (rowMeta.deleted) {
+        delete DB[nombre];
+        delete edData[nombre];
+        return;
+      }
+      DB[nombre] = Object.assign(existing, {
+        nombre: row.nombre,
+        segmento: row.segmento || existing.segmento || 'D',
+        es_socia_fin: rowMeta.es_socia_fin !== undefined ? rowMeta.es_socia_fin : (row.es_socia_fin !== undefined ? row.es_socia_fin : (existing.es_socia_fin !== undefined ? existing.es_socia_fin : true)),
+        anyo_alta: row.anyo_alta || existing.anyo_alta || null,
+        contacto: row.contacto || existing.contacto || '',
+        cargo: row.cargo || existing.cargo || '',
+        email: row.email || existing.email || '',
+        obs: row.obs || existing.obs || '',
+        mat_flm: row.mat_flm || existing.mat_flm || 0,
+        mat_nlm: row.mat_nlm || existing.mat_nlm || 0,
+        total_mat: row.total_mat || existing.total_mat || 0,
+        flm_ediciones: parseSupabaseJSON(row.flm_ediciones, existing.flm_ediciones || []),
+        nlm_ediciones: parseSupabaseJSON(row.nlm_ediciones, existing.nlm_ediciones || []),
+        participantes: Array.isArray(existing.participantes) ? existing.participantes : [],
+      });
+    });
+    // Restore edData from Supabase — authoritative source
+    rows.forEach(row => {
+      if (row.nombre && row.ed_data) {
+        const parsed = parseSupabaseJSON(row.ed_data, {});
+        if (parsed.__empresa && parsed.__empresa.deleted) return;
+        if (parsed && typeof parsed === 'object') edData[row.nombre] = parsed;
+      }
+    });
+    setSyncStatus('✓ Sincronizado: ' + new Date().toLocaleTimeString('es-ES'));
+    const banner = document.getElementById('sb-error-banner');
+    if (banner) banner.style.display = 'none';
+    renderTable();
+    renderKPIs();
+    if (currentTab === 'dashboard') renderDashboard();
+    if (currentTab === 'participantes') renderParticipantes();
+    if (currentTab === 'ediciones') renderEdiciones();
+  }).catch(err => {
+    console.error('Supabase load error:', err);
+    const msg = err.message || String(err);
+    let tip = '';
+    if (msg.includes('Host not in allowlist') || msg.includes('allowlist')) {
+      tip = 'El origen de este fichero no está permitido en Supabase. Solución: <b>Supabase → Project Settings → API → Allowed Origins → añade <code>*</code> (o el dominio exacto) → Save</b>.';
+    } else if (msg.includes('Failed to fetch') || msg.includes('NetworkError')) {
+      tip = 'Sin conexión de red o el proyecto Supabase está pausado. Comprueba tu conexión y que el proyecto esté activo en <b>app.supabase.com</b>.';
+    } else if (msg.includes('relation') || msg.includes('does not exist')) {
+      tip = 'La tabla <code>empresas</code> no existe. Créala en <b>Supabase → Table Editor → New Table</b>.';
+    } else if (msg.includes('401') || msg.includes('JWT')) {
+      tip = 'La clave API (anon key) no es válida o ha expirado. Cópiala de nuevo desde <b>Supabase → Project Settings → API</b>.';
+    } else {
+      tip = 'Error: <code>' + escHtml(msg) + '</code>';
+    }
+    setSyncStatus('⚠ Sin conexión con Supabase');
+    const banner = document.getElementById('sb-error-banner');
+    if (banner) { banner.style.display = 'block'; banner.innerHTML = '⚠ <b>Supabase no conectado</b> — ' + tip; }
+    showToast('Error Supabase: ' + msg.slice(0, 60));
+  });
+}
+
+// ====================================================
+// FUENTE ÚNICA DE VERDAD — matrículas por empresa
+// ====================================================
+// Esta función es la ÚNICA que calcula matrículas reales.
+// Todos los renders la usan. No duplicar esta lógica en ningún otro sitio.
+function getMatByEdicion(c) {
+  const nombre = c.nombre;
+  const ed = edData[nombre] || {};
+  // Ediciones históricas: PARTICIPANTS es la fuente autoritativa.
+  // NO usar c.participantes (puede ser [] truthy vacío tras Supabase).
+  const flmEd1 = PARTICIPANTS.filter(p=>p.empresa===nombre&&p.programa==='FLM'&&p.edicion===1).length
+                 || c.mat_flm || 0;
+  const nlmEd1 = PARTICIPANTS.filter(p=>p.empresa===nombre&&p.programa==='NLM'&&p.edicion===1).length
+                 || ed.nlm_ed1_mat || 0;
+  const nlmEd2 = PARTICIPANTS.filter(p=>p.empresa===nombre&&p.programa==='NLM'&&p.edicion===2).length
+                 || ed.nlm_ed2_mat || 0;
+  // Ediciones futuras: estado cerrado en edData
+  const flmEd2 = (ed.flm_ed2&&ed.flm_ed2.estado==='cerrado') ? (ed.flm_ed2.matriculas||0) : 0;
+  const flmEd3 = (ed.flm_ed3&&ed.flm_ed3.estado==='cerrado') ? (ed.flm_ed3.matriculas||0) : 0;
+  const nlmEd3 = (ed.nlm_ed3&&ed.nlm_ed3.estado==='cerrado') ? (ed.nlm_ed3.matriculas||0) : 0;
+  const nlmEd4 = (ed.nlm_ed4&&ed.nlm_ed4.estado==='cerrado') ? (ed.nlm_ed4.matriculas||0) : 0;
+  return {
+    flmEd1, flmEd2, flmEd3,
+    nlmEd1, nlmEd2, nlmEd3, nlmEd4,
+    totalFlm: flmEd1+flmEd2+flmEd3,
+    totalNlm: nlmEd1+nlmEd2+nlmEd3+nlmEd4,
+    total:    flmEd1+flmEd2+flmEd3+nlmEd1+nlmEd2+nlmEd3+nlmEd4
+  };
+}
+
+// ====================================================
+// RENDER TABLE
+// ====================================================
+function renderTable() {
+  const search = document.getElementById('search-input').value.toLowerCase();
+  const progFilter = document.getElementById('filter-prog').value;
+  const segFilter = document.getElementById('filter-seg').value;
+
+  let rows = getCompanies().filter(c => {
+    if (!activeSegs.has(c.segmento)) return false;
+    if (segFilter && c.segmento !== segFilter) return false;
+    if (progFilter === 'FLM' && c.flm_ediciones.length === 0) return false;
+    if (progFilter === 'NLM' && c.nlm_ediciones.length === 0) return false;
+    if (progFilter === 'AMBOS' && (c.flm_ediciones.length === 0 || c.nlm_ediciones.length === 0)) return false;
+    if (progFilter === 'NINGUNO' && (c.flm_ediciones.length > 0 || c.nlm_ediciones.length > 0)) return false;
+    if (search) {
+      const s = search;
+      return c.nombre.toLowerCase().includes(s) || c.contacto.toLowerCase().includes(s) || c.email.toLowerCase().includes(s);
+    }
+    return true;
+  });
+
+  // Sort
+  rows.sort((a,b) => {
+    const SEG_ORD = {A:0,B:1,C:2,D:3};
+    let va, vb;
+
+    if (sortCol === 'nombre') {
+      va = a.nombre.toLowerCase();
+      vb = b.nombre.toLowerCase();
+    } else if (sortCol === 'segmento') {
+      va = SEG_ORD[a.segmento] !== undefined ? SEG_ORD[a.segmento] : 9;
+      vb = SEG_ORD[b.segmento] !== undefined ? SEG_ORD[b.segmento] : 9;
+    } else if (sortCol === 'socia') {
+      va = a.es_socia_fin ? 0 : 1;
+      vb = b.es_socia_fin ? 0 : 1;
+    } else if (sortCol === 'contacto') {
+      va = (a.contacto || '').toLowerCase();
+      vb = (b.contacto || '').toLowerCase();
+    } else if (sortCol === 'email') {
+      va = (a.email || '').toLowerCase();
+      vb = (b.email || '').toLowerCase();
+    } else if (['flm_ed1','flm_ed2','flm_ed3','nlm_ed1','nlm_ed2','nlm_ed3','nlm_ed4'].includes(sortCol)) {
+      // Usar getMatByEdicion — fuente única de verdad, misma lógica que la columna visible
+      const keyMap = {
+        flm_ed1:'flmEd1', flm_ed2:'flmEd2', flm_ed3:'flmEd3',
+        nlm_ed1:'nlmEd1', nlm_ed2:'nlmEd2', nlm_ed3:'nlmEd3', nlm_ed4:'nlmEd4'
+      };
+      va = getMatByEdicion(a)[keyMap[sortCol]] || 0;
+      vb = getMatByEdicion(b)[keyMap[sortCol]] || 0;
+    } else {
+      va = (a[sortCol] || '').toString().toLowerCase();
+      vb = (b[sortCol] || '').toString().toLowerCase();
+    }
+
+    if (va < vb) return sortAsc ? -1 : 1;
+    if (va > vb) return sortAsc ? 1 : -1;
+    // Desempate siempre por nombre alfabético
+    return a.nombre.toLowerCase() < b.nombre.toLowerCase() ? -1 : 1;
+  });
+
+  document.getElementById('count-info').textContent = `${rows.length} empresas`;
+
+  const tbody = document.getElementById('tabla-body');
+  tbody.innerHTML = rows.map((c, i) => {
+    const segStyle = {A:'var(--seg-a-bg)',B:'var(--seg-b-bg)',C:'var(--seg-c-bg)',D:'var(--seg-d-bg)'}[c.segmento]||'#eee';
+    const segTxt = {A:'var(--seg-a-txt)',B:'var(--seg-b-txt)',C:'var(--seg-c-txt)',D:'var(--seg-d-txt)'}[c.segmento]||'#333';
+    const flmBadges = c.flm_ediciones.length ? c.flm_ediciones.map(e=>`<span class="badge-flm">I Ed.</span>`).join('') : '<span class="badge-none">—</span>';
+    const nlmBadges = c.nlm_ediciones.length ? c.nlm_ediciones.map(e=>`<span class="badge-nlm">${e===1?'I':'II'} Ed.</span>`).join('') : '<span class="badge-none">—</span>';
+    const emailDisplay = c.email ? `<a href="mailto:${c.email}" style="color:var(--fin-primary);text-decoration:none;" onclick="event.stopPropagation()">${c.email}</a>` : '<span style="color:#ccc;font-size:12px;">Sin email</span>';
+    return `<tr onclick="openModal('${escHtml(c.nombre)}')">
+      <td style="color:var(--fin-muted);font-size:12px;">${i+1}</td>
+      <td style="font-weight:600;color:var(--fin-dark);">${escHtml(c.nombre)}${c.anyo_alta ? `<span style="display:inline-block;margin-left:7px;padding:1px 7px;background:#B0D1D7;color:#0C5580;border-radius:10px;font-size:10px;font-weight:700;vertical-align:middle;">${c.anyo_alta}</span>` : ''}</td>
+      <td style="text-align:center;"><span style="display:inline-block;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700;background:${c.es_socia_fin?'#E3F0FF':'#F1EFE8'};color:${c.es_socia_fin?'#0C5580':'#888'};">${c.es_socia_fin?'Socia':'—'}</span></td>
+      <td style="text-align:center;"><span class="badge-seg" style="background:${segStyle};color:${segTxt};">${c.segmento}</span></td>
+
+      ${['flm_ed1','flm_ed2','flm_ed3'].map(k=>{
+        const val = k==='flm_ed1' ? c.mat_flm : ((edData[c.nombre]&&edData[c.nombre][k]&&edData[c.nombre][k].estado==='cerrado')?edData[c.nombre][k].matriculas||0:0);
+        const isPipeline = k!=='flm_ed1' && edData[c.nombre]&&edData[c.nombre][k]&&edData[c.nombre][k].estado==='negociacion';
+        const bg = val>0?'#C6EFCE':isPipeline?'#FFF2CC':'transparent';
+        const txt = val>0?'#276221':isPipeline?'#7D5A00':'#ccc';
+        const label = val>0?val:isPipeline?'~':'—';
+        return `<td style="text-align:center;"><span style="display:inline-block;min-width:22px;padding:2px 5px;border-radius:4px;font-size:12px;font-weight:700;background:${bg};color:${txt};">${label}</span></td>`;
+      }).join('')}
+      ${['nlm_ed1','nlm_ed2','nlm_ed3','nlm_ed4'].map(k=>{
+        const partVal = k==='nlm_ed1' ? (c.nlm_ediciones&&c.nlm_ediciones.includes(1)?(c.participantes||[]).filter(p=>p.programa==='NLM'&&p.edicion===1).length:0) :
+                    k==='nlm_ed2' ? (c.nlm_ediciones&&c.nlm_ediciones.includes(2)?(c.participantes||[]).filter(p=>p.programa==='NLM'&&p.edicion===2).length:0) : 0;
+        const edOverride = k==='nlm_ed1' ? (edData[c.nombre]&&edData[c.nombre].nlm_ed1_mat||0) :
+                           k==='nlm_ed2' ? (edData[c.nombre]&&edData[c.nombre].nlm_ed2_mat||0) : 0;
+        const val = (k==='nlm_ed1'||k==='nlm_ed2')
+          ? (partVal > 0 ? partVal : edOverride)
+          : ((edData[c.nombre]&&edData[c.nombre][k]&&edData[c.nombre][k].estado==='cerrado')?edData[c.nombre][k].matriculas||0:0);
+        const isPipeline = (k==='nlm_ed3'||k==='nlm_ed4') && edData[c.nombre]&&edData[c.nombre][k]&&edData[c.nombre][k].estado==='negociacion';
+        const bg = val>0?'#EDE0FF':isPipeline?'#FFF2CC':'transparent';
+        const txt = val>0?'#5A2D8A':isPipeline?'#7D5A00':'#ccc';
+        const label = val>0?val:isPipeline?'~':'—';
+        return `<td style="text-align:center;"><span style="display:inline-block;min-width:22px;padding:2px 5px;border-radius:4px;font-size:12px;font-weight:700;background:${bg};color:${txt};">${label}</span></td>`;
+      }).join('')}
+      <td style="color:var(--fin-text);">${escHtml(c.contacto||'')}<br><span style="font-size:11px;color:var(--fin-muted);">${escHtml(c.cargo||'')}</span></td>
+      <td>${emailDisplay}</td>
+      <td style="text-align:center;"><button class="btn btn-outline" style="padding:4px 10px;font-size:11px;" onclick="event.stopPropagation();openModal('${escHtml(c.nombre)}')">Editar</button></td>
+    </tr>`;
+  }).join('');
+}
+
+// ====================================================
+// RENDER PARTICIPANTES
+// ====================================================
+function renderParticipantes() {
+  const search = document.getElementById('search-part').value.toLowerCase();
+  const progFilter = document.getElementById('filter-part-prog').value;
+  const edFilter = document.getElementById('filter-part-ed').value;
+
+  let rows = PARTICIPANTS.filter(p => {
+    if (progFilter && p.programa !== progFilter) return false;
+    if (edFilter) {
+      const [prog, ed] = edFilter.split('-');
+      if (p.programa !== prog || p.edicion !== parseInt(ed)) return false;
+    }
+    if (search) {
+      return p.nombre.toLowerCase().includes(search) || p.empresa.toLowerCase().includes(search) || p.puesto.toLowerCase().includes(search);
+    }
+    return true;
+  });
+
+  document.getElementById('count-part').textContent = `${rows.length} participantes`;
+
+  const tbody = document.getElementById('part-body');
+  tbody.innerHTML = rows.map((p, i) => {
+    const progCls = p.programa === 'FLM' ? 'badge-flm' : 'badge-nlm';
+    const edLabel = p.programa === 'NLM' ? (p.edicion===1?'I':'II') : 'I';
+    return `<tr>
+      <td style="color:var(--fin-muted);font-size:12px;">${i+1}</td>
+      <td style="font-weight:600;">${escHtml(p.nombre)}</td>
+      <td style="font-size:12px;color:var(--fin-text);">${escHtml(p.empresa)}</td>
+      <td style="font-size:12px;color:var(--fin-muted);">${escHtml(p.puesto||'—')}</td>
+      <td style="text-align:center;"><span class="${progCls}">${p.programa}</span></td>
+      <td style="text-align:center;font-size:12px;">${edLabel} Edición</td>
+    </tr>`;
+  }).join('');
+}
+
+// ====================================================
+// KPIs
+// ====================================================
+function renderKPIs() {
+  const companies = getCompanies();
+  const total = companies.length;
+  const segA = companies.filter(c=>c.segmento==='A').length;
+  const segB = companies.filter(c=>c.segmento==='B').length;
+  const segC = companies.filter(c=>c.segmento==='C').length;
+  const segD = companies.filter(c=>c.segmento==='D').length;
+
+  const conProg = companies.filter(c=>getMatByEdicion(c).total>0).length;
+  const totalMat = companies.reduce((s,c)=>s+getMatByEdicion(c).total, 0);
+
+  const kpis = [
+    {label:'Total socias FIN',value:total,sub:'en base de datos'},
+    {label:'Con programas',value:conProg,sub:'FLM y/o NLM',cls:'green'},
+    {label:'Seg. A — Recurrentes',value:segA,sub:'proponer renovación'},
+    {label:'Seg. B — Reactivar',value:segB,sub:'interés no convertido',cls:'red'},
+    {label:'Seg. D — Sin contacto',value:segD,sub:'explorar interés'},
+    {label:'Matrículas totales',value:totalMat,sub:'todos los programas y ediciones'},
+  ];
+
+  const strip = document.getElementById('kpi-strip');
+  if (strip) strip.innerHTML = kpis.map(k=>`
+    <div class="kpi${k.cls?' '+k.cls:''}">
+      <div class="label">${k.label}</div>
+      <div class="value">${k.value}</div>
+      <div class="sub">${k.sub}</div>
+    </div>`).join('');
+
+  // Dashboard KPIs
+  const dashKpis = document.getElementById('kpi-dash');
+  if (dashKpis) {
+    dashKpis.innerHTML = kpis.map(k=>`
+      <div class="kpi${k.cls?' '+k.cls:''}">
+        <div class="label">${k.label}</div>
+        <div class="value">${k.value}</div>
+        <div class="sub">${k.sub}</div>
+      </div>`).join('');
+  }
+}
+
+// ====================================================
+// DASHBOARD
+// ====================================================
+function renderDashboard() {
+  renderKPIs();
+  const companies = getCompanies();
+
+  // ── Pre-calcular todos los datos de una vez ──
+  const mats = companies.map(c => ({ c, m: getMatByEdicion(c) }));
+
+  // ── 1. Matrículas por edición ──
+  const meEl = document.getElementById('matriculas-edicion');
+  if (meEl) {
+    const ediciones = [
+      { prog:'FLM', color:'#BC262E', bg:'#FFF0F0', eds:[
+        { label:'I Ed. (2025)',    key:'flmEd1' },
+        { label:'II Ed. (Sep 26)', key:'flmEd2' },
+        { label:'III Ed. (Feb 27)',key:'flmEd3' },
+      ]},
+      { prog:'NLM', color:'#5A2D8A', bg:'#F8F0FF', eds:[
+        { label:'I Ed. (2024)',    key:'nlmEd1' },
+        { label:'II Ed. (2025)',   key:'nlmEd2' },
+        { label:'III Ed. (Sep 26)',key:'nlmEd3' },
+        { label:'IV Ed. (Feb 27)', key:'nlmEd4' },
+      ]},
+    ];
+
+    meEl.innerHTML = ediciones.map(prog => {
+      const cols = prog.eds.map(ed => {
+        const total = mats.reduce((s,{m}) => s + (m[ed.key]||0), 0);
+        const emps  = mats.filter(({m}) => (m[ed.key]||0) > 0).length;
+        return { ...ed, total, emps };
+      });
+      return `
+        <div style="margin-bottom:18px;">
+          <div style="font-size:11px;font-weight:700;color:${prog.color};text-transform:uppercase;
+               letter-spacing:.05em;padding:5px 0 8px;border-bottom:2px solid ${prog.color};margin-bottom:10px;">
+            ● ${prog.prog === 'FLM' ? 'FIRST LEVEL' : 'NEXT LEVEL'}
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(${cols.length},1fr);gap:10px;">
+            ${cols.map(col => `
+              <div style="background:${prog.bg};border:1px solid ${prog.color}33;border-radius:8px;padding:12px 14px;">
+                <div style="font-size:11px;color:${prog.color};font-weight:600;margin-bottom:8px;">${col.label}</div>
+                <div style="font-size:28px;font-weight:700;color:${prog.color};line-height:1;">${col.total}</div>
+                <div style="font-size:11px;color:var(--fin-muted);margin-top:4px;">${col.emps} empresa${col.emps!==1?'s':''}</div>
+              </div>`).join('')}
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  // ── 2. Distribución por segmento ──
+  const segBars = document.getElementById('seg-bars');
+  if (segBars) {
+    const segs = [
+      {key:'A',label:'A — Recurrentes',   color:'#276221',txt:'var(--seg-a-txt)'},
+      {key:'B',label:'B — No convertido', color:'#7D5A00',txt:'var(--seg-b-txt)'},
+      {key:'C',label:'C — Nuevos socios', color:'#0C5580',txt:'var(--seg-c-txt)'},
+      {key:'D',label:'D — Sin contacto',  color:'#444441',txt:'var(--seg-d-txt)'},
+    ];
+    const total = companies.length;
+    segBars.innerHTML = segs.map(s => {
+      const n = companies.filter(c=>c.segmento===s.key).length;
+      const pct = total ? Math.round(n/total*100) : 0;
+      return `<div class="seg-bar-row">
+        <div class="seg-bar-label" style="color:${s.txt}">${s.label}</div>
+        <div class="seg-bar-track">
+          <div class="seg-bar-fill" style="width:${pct}%;background:${s.color};">${pct>8?pct+'%':''}</div>
+        </div>
+        <div class="seg-bar-count">${n}</div>
+      </div>`;
+    }).join('');
+  }
+
+  // ── 3. Estadísticas de programas ──
+  const ps = document.getElementById('prog-stats');
+  if (ps) {
+    const flmEmpresas = mats.filter(({m})=>m.totalFlm>0).length;
+    const nlmEmpresas = mats.filter(({m})=>m.totalNlm>0).length;
+    const ambos       = mats.filter(({m})=>m.totalFlm>0&&m.totalNlm>0).length;
+    const flmTotal    = mats.reduce((s,{m})=>s+m.totalFlm, 0);
+    const nlmTotal    = mats.reduce((s,{m})=>s+m.totalNlm, 0);
+    const grandTotal  = flmTotal + nlmTotal;
+    ps.innerHTML = [
+      {l:'Empresas con FLM',        v:flmEmpresas, bold:false},
+      {l:'Empresas con NLM',        v:nlmEmpresas, bold:false},
+      {l:'Empresas con ambos',      v:ambos,        bold:false},
+      {l:'Matrículas totales FLM',  v:flmTotal,     bold:true,  color:'#BC262E'},
+      {l:'Matrículas totales NLM',  v:nlmTotal,     bold:true,  color:'#5A2D8A'},
+      {l:'Total matrículas',        v:grandTotal,   bold:true,  color:'var(--fin-primary)'},
+    ].map(x=>`
+      <div class="prog-stat">
+        <span class="ps-label" style="${x.bold?'font-weight:600;':''}">${x.l}</span>
+        <span class="ps-val" style="color:${x.color||'var(--fin-primary)'};">${x.v}</span>
+      </div>`).join('');
+  }
+
+  // ── 4. Top empresas ──
+  const te = document.getElementById('top-empresas');
+  if (te) {
+    const top = mats
+      .map(({c,m}) => ({ nombre:c.nombre, seg:c.segmento, flm:m.totalFlm, nlm:m.totalNlm, total:m.total }))
+      .filter(x=>x.total>0)
+      .sort((a,b)=>b.total-a.total)
+      .slice(0,10);
+    const segBg  = s=>({A:'var(--seg-a-bg)',B:'var(--seg-b-bg)',C:'var(--seg-c-bg)',D:'var(--seg-d-bg)'}[s]||'#eee');
+    const segTxt = s=>({A:'var(--seg-a-txt)',B:'var(--seg-b-txt)',C:'var(--seg-c-txt)',D:'var(--seg-d-txt)'}[s]||'#333');
+    te.innerHTML = top.map((x,i)=>`
+      <div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #edf1f5;">
+        <span style="font-size:11px;color:var(--fin-muted);width:16px;text-align:right;flex-shrink:0;">${i+1}</span>
+        <span style="flex:1;font-size:12px;color:var(--fin-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(x.nombre)}</span>
+        <span style="background:${segBg(x.seg)};color:${segTxt(x.seg)};padding:1px 6px;border-radius:8px;font-size:10px;font-weight:700;flex-shrink:0;">${x.seg}</span>
+        ${x.flm>0?`<span style="background:#E3F0FF;color:#0C5580;padding:1px 6px;border-radius:4px;font-size:11px;font-weight:700;flex-shrink:0;">FLM ${x.flm}</span>`:''}
+        ${x.nlm>0?`<span style="background:#EDE0FF;color:#5A2D8A;padding:1px 6px;border-radius:4px;font-size:11px;font-weight:700;flex-shrink:0;">NLM ${x.nlm}</span>`:''}
+      </div>`).join('');
+  }
+
+  // ── 5. Empresas con programa activo ──
+  const ap = document.getElementById('all-participants-list');
+  if (ap) {
+    const conProg = mats
+      .filter(({m})=>m.total>0)
+      .sort((a,b)=>a.c.nombre.toLowerCase()<b.c.nombre.toLowerCase()?-1:1);
+
+    const totalMat = conProg.reduce((s,{m})=>s+m.total,0);
+
+    const badgeFLM = (key,label,val) => val>0
+      ? `<span style="background:#E3F0FF;color:#0C5580;padding:1px 5px;border-radius:3px;font-size:10px;font-weight:600;">${label}·${val}</span>` : '';
+    const badgeNLM = (key,label,val) => val>0
+      ? `<span style="background:#EDE0FF;color:#5A2D8A;padding:1px 5px;border-radius:3px;font-size:10px;font-weight:600;">${label}·${val}</span>` : '';
+
+    ap.innerHTML = `
+      <div style="display:flex;gap:14px;margin-bottom:12px;flex-wrap:wrap;">
+        <div style="background:var(--fin-bg-light);border-radius:8px;padding:8px 16px;text-align:center;">
+          <div style="font-size:22px;font-weight:700;color:var(--fin-primary);">${conProg.length}</div>
+          <div style="font-size:10px;color:var(--fin-muted);text-transform:uppercase;letter-spacing:.04em;">empresas</div>
+        </div>
+        <div style="background:var(--fin-bg-light);border-radius:8px;padding:8px 16px;text-align:center;">
+          <div style="font-size:22px;font-weight:700;color:var(--fin-primary);">${totalMat}</div>
+          <div style="font-size:10px;color:var(--fin-muted);text-transform:uppercase;letter-spacing:.04em;">matrículas totales</div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:5px;max-height:380px;overflow-y:auto;">
+        ${conProg.map(({c,m})=>{
+          const segB = ({A:'var(--seg-a-bg)',B:'var(--seg-b-bg)',C:'var(--seg-c-bg)',D:'var(--seg-d-bg)'}[c.segmento]||'#eee');
+          const segT = ({A:'var(--seg-a-txt)',B:'var(--seg-b-txt)',C:'var(--seg-c-txt)',D:'var(--seg-d-txt)'}[c.segmento]||'#333');
+          const badges = [
+            badgeFLM('flmEd1','FLM I',m.flmEd1),
+            badgeFLM('flmEd2','FLM II',m.flmEd2),
+            badgeFLM('flmEd3','FLM III',m.flmEd3),
+            badgeNLM('nlmEd1','NLM I',m.nlmEd1),
+            badgeNLM('nlmEd2','NLM II',m.nlmEd2),
+            badgeNLM('nlmEd3','NLM III',m.nlmEd3),
+            badgeNLM('nlmEd4','NLM IV',m.nlmEd4),
+          ].filter(Boolean).join(' ');
+          return `<div style="background:#fff;border:1px solid #edf1f5;border-radius:6px;padding:8px 10px;
+                       display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div style="min-width:0;">
+              <div style="font-size:12px;font-weight:600;color:var(--fin-dark);
+                   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(c.nombre)}</div>
+              <div style="margin-top:4px;display:flex;gap:3px;flex-wrap:wrap;">${badges}</div>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex-shrink:0;">
+              <span style="background:${segB};color:${segT};padding:1px 6px;border-radius:8px;font-size:10px;font-weight:700;">${c.segmento}</span>
+              <span style="font-size:12px;font-weight:700;color:var(--fin-primary);">${m.total}</span>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>`;
+  }
+}
+
+// ====================================================
+// MODAL
+// ====================================================
+function openModal(nombre) {
+  const overlay = document.getElementById('modal-overlay');
+  overlay.classList.add('open');
+
+  // Helper: reset all edition fields to defaults
+  function resetModalEdFields() {
+    // Historic — clear mat inputs
+    ['flm_ed1','nlm_ed1','nlm_ed2'].forEach(k => {
+      const matEl = document.getElementById('modal-ed-' + k + '-mat');
+      if (matEl) matEl.value = '';
+    });
+    // Future — reset selects + hide matblocks
+    ['flm_ed2','flm_ed3','nlm_ed3','nlm_ed4'].forEach(k => {
+      const sel = document.getElementById('modal-ed-' + k + '-estado');
+      const block = document.getElementById('modal-ed-' + k + '-matblock');
+      const mat = document.getElementById('modal-ed-' + k + '-mat');
+      if (sel) { sel.value = 'sin-contacto'; sel.className = 'ed-select sin-contacto'; }
+      if (block) block.style.display = 'none';
+      if (mat) mat.value = '';
+    });
+  }
+
+  if (!nombre) {
+    // New company
+    document.getElementById('modal-title').textContent = 'Nueva empresa';
+    document.getElementById('modal-id').value = '';
+    document.getElementById('m-nombre').value = '';
+    document.getElementById('m-contacto').value = '';
+    document.getElementById('m-cargo').value = '';
+    document.getElementById('m-email').value = '';
+    document.getElementById('m-obs').value = '';
+    document.getElementById('m-segmento').value = 'D';
+    document.getElementById('m-anyo-alta').value = '';
+    document.getElementById('m-es-socia').value = '1';
+    document.getElementById('btn-delete').style.display = 'none';
+    document.getElementById('modal-part-section').style.display = 'none';
+    resetModalEdFields();
+    selectSegBtn('D');
+    return;
+  }
+
+  const c = DB[nombre];
+  if (!c) return;
+
+  document.getElementById('modal-title').textContent = c.nombre;
+  document.getElementById('modal-id').value = nombre;
+  document.getElementById('m-nombre').value = c.nombre;
+  document.getElementById('m-contacto').value = c.contacto||'';
+  document.getElementById('m-cargo').value = c.cargo||'';
+  document.getElementById('m-email').value = c.email||'';
+  document.getElementById('m-obs').value = c.obs||'';
+  document.getElementById('m-segmento').value = c.segmento;
+  document.getElementById('m-seg-warning').style.display = 'none';
+  document.getElementById('m-anyo-alta').value = c.anyo_alta || '';
+  document.getElementById('m-es-socia').value = c.es_socia_fin ? '1' : '0';
+  document.getElementById('btn-delete').style.display = 'inline-block';
+
+  selectSegBtn(c.segmento);
+
+  // ── Cargar ediciones históricas ──
+  resetModalEdFields();
+
+  // FLM I Ed.: mat_flm viene de PARTICIPANTS count o del campo guardado
+  const flm1Parts = PARTICIPANTS.filter(p=>p.empresa===nombre&&p.programa==='FLM'&&p.edicion===1);
+  const flm1Mat = flm1Parts.length > 0 ? flm1Parts.length : (c.mat_flm || 0);
+  const flm1El = document.getElementById('modal-ed-flm_ed1-mat');
+  if (flm1El) flm1El.value = flm1Mat || '';
+
+  // NLM I Ed.
+  const nlm1Parts = PARTICIPANTS.filter(p=>p.empresa===nombre&&p.programa==='NLM'&&p.edicion===1);
+  const nlm1Mat = nlm1Parts.length > 0 ? nlm1Parts.length : ((edData[nombre]&&edData[nombre].nlm_ed1_mat)||0);
+  const nlm1El = document.getElementById('modal-ed-nlm_ed1-mat');
+  if (nlm1El) nlm1El.value = nlm1Mat || '';
+
+  // NLM II Ed.
+  const nlm2Parts = PARTICIPANTS.filter(p=>p.empresa===nombre&&p.programa==='NLM'&&p.edicion===2);
+  const nlm2Mat = nlm2Parts.length > 0 ? nlm2Parts.length : ((edData[nombre]&&edData[nombre].nlm_ed2_mat)||0);
+  const nlm2El = document.getElementById('modal-ed-nlm_ed2-mat');
+  if (nlm2El) nlm2El.value = nlm2Mat || '';
+
+  // ── Cargar ediciones futuras desde edData ──
+  ['flm_ed2','flm_ed3','nlm_ed3','nlm_ed4'].forEach(k => {
+    const d = (edData[nombre] && edData[nombre][k]) || { estado: 'sin-contacto', matriculas: 0 };
+    const sel = document.getElementById('modal-ed-' + k + '-estado');
+    const block = document.getElementById('modal-ed-' + k + '-matblock');
+    const mat = document.getElementById('modal-ed-' + k + '-mat');
+    const lbl = document.getElementById('modal-ed-' + k + '-matlabel');
+    if (sel) { sel.value = d.estado; sel.className = 'ed-select ' + d.estado; }
+    const showMat = d.estado === 'cerrado' || d.estado === 'negociacion';
+    if (block) block.style.display = showMat ? 'block' : 'none';
+    if (mat) mat.value = d.matriculas || '';
+    if (lbl) {
+      lbl.textContent = d.estado === 'cerrado' ? 'Matrículas cerradas' : 'Matrículas en juego';
+      lbl.style.color = d.estado === 'cerrado' ? '#276221' : '#7D5A00';
+    }
+  });
+
+  // Participants — siempre desde PARTICIPANTS global para no perder datos si c.participantes es []
+  const parts = PARTICIPANTS.filter(p=>p.empresa===nombre);
+  const partSection = document.getElementById('modal-part-section');
+  const partBody = document.getElementById('modal-part-body');
+  if (parts.length > 0) {
+    partSection.style.display = 'block';
+    partBody.innerHTML = parts.map(p=>`<tr>
+      <td>${escHtml(p.nombre)}</td>
+      <td style="color:var(--fin-muted)">${escHtml(p.puesto||'—')}</td>
+      <td><span class="${p.programa==='FLM'?'badge-flm':'badge-nlm'}">${p.programa}</span></td>
+      <td style="text-align:center">${p.edicion===1?'I':p.edicion===2?'II':'III'} Ed.</td>
+    </tr>`).join('');
+  } else {
+    partSection.style.display = 'none';
+  }
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+}
+function closeModalOutside(e) {
+  if (e.target === document.getElementById('modal-overlay')) closeModal();
+}
+
+function selectSeg(btn) {
+  document.querySelectorAll('.seg-btn').forEach(b=>b.classList.remove('sel'));
+  btn.classList.add('sel');
+  const val = btn.dataset.val;
+  document.getElementById('m-segmento').value = val;
+  // Show warning if downgrading from A and empresa has cerrado editions
+  const nombre = document.getElementById('modal-id').value;
+  const warning = document.getElementById('m-seg-warning');
+  if (warning && nombre && val !== 'A') {
+    const ed = edData[nombre] || {};
+    const hasCerrado = ['flm_ed2','flm_ed3','nlm_ed3','nlm_ed4'].some(k => ed[k] && ed[k].estado === 'cerrado');
+    warning.style.display = hasCerrado ? 'block' : 'none';
+  } else if (warning) {
+    warning.style.display = 'none';
+  }
+}
+function selectSegBtn(val) {
+  document.querySelectorAll('.seg-btn').forEach(b=>{
+    b.classList.toggle('sel', b.dataset.val === val);
+  });
+}
+
+// Helper para actualizar bloque de matrículas en el modal al cambiar el selector de estado
+function modalEdUpdateBlock(key) {
+  const sel = document.getElementById('modal-ed-' + key + '-estado');
+  const block = document.getElementById('modal-ed-' + key + '-matblock');
+  const lbl = document.getElementById('modal-ed-' + key + '-matlabel');
+  if (!sel || !block) return;
+  const estado = sel.value;
+  sel.className = 'ed-select ' + estado;
+  const show = estado === 'cerrado' || estado === 'negociacion';
+  block.style.display = show ? 'block' : 'none';
+  if (lbl) {
+    lbl.textContent = estado === 'cerrado' ? 'Matrículas cerradas' : 'Matrículas en juego';
+    lbl.style.color = estado === 'cerrado' ? '#276221' : '#7D5A00';
+  }
+  // Update matblock background color
+  if (block) {
+    block.style.background = estado === 'cerrado' ? '#C6EFCE' : '#FFF2CC';
+    block.style.borderRadius = '5px';
+    block.style.padding = '5px 8px';
+    block.style.marginTop = '6px';
+  }
+}
+
+async function saveEmpresa(skipAutoSeg) {
+  const oldNombre = document.getElementById('modal-id').value;
+  const nombre = document.getElementById('m-nombre').value.trim();
+  if (!nombre) { showToast('El nombre de la empresa es obligatorio'); return; }
+
+  const entry = DB[oldNombre] || {id: Object.keys(DB).length+1, participantes:[], flm_ediciones:[], nlm_ediciones:[], mat_flm:0, mat_nlm:0, total_mat:0, es_socia_fin:false};
+
+  // Garantizar arrays aunque vengan undefined de Supabase
+  if (!Array.isArray(entry.flm_ediciones)) entry.flm_ediciones = [];
+  if (!Array.isArray(entry.nlm_ediciones)) entry.nlm_ediciones = [];
+  if (!Array.isArray(entry.participantes)) entry.participantes = [];
+
+  entry.nombre = nombre;
+  entry.contacto = document.getElementById('m-contacto').value.trim();
+  entry.cargo = document.getElementById('m-cargo').value.trim();
+  entry.email = document.getElementById('m-email').value.trim();
+  entry.obs = document.getElementById('m-obs').value.trim();
+  entry.es_socia_fin = document.getElementById('m-es-socia').value === '1';
+  entry.anyo_alta = document.getElementById('m-anyo-alta').value ? parseInt(document.getElementById('m-anyo-alta').value) : null;
+  entry.segmento = document.getElementById('m-segmento').value || 'D';
+
+  // ── Leer matrículas históricas ──
+  const flm1MatEl = document.getElementById('modal-ed-flm_ed1-mat');
+  const nlm1MatEl = document.getElementById('modal-ed-nlm_ed1-mat');
+  const nlm2MatEl = document.getElementById('modal-ed-nlm_ed2-mat');
+  const newFlm1 = flm1MatEl ? (parseInt(flm1MatEl.value)||0) : (entry.mat_flm||0);
+  const newNlm1 = nlm1MatEl ? (parseInt(nlm1MatEl.value)||0) : 0;
+  const newNlm2 = nlm2MatEl ? (parseInt(nlm2MatEl.value)||0) : 0;
+
+  // Actualizar flm_ediciones / nlm_ediciones según si tienen matrículas
+  if (newFlm1 > 0 && !entry.flm_ediciones.includes(1)) entry.flm_ediciones = [1, ...entry.flm_ediciones.filter(e=>e!==1)];
+  if (newFlm1 === 0) entry.flm_ediciones = entry.flm_ediciones.filter(e=>e!==1);
+  if (newNlm1 > 0 && !entry.nlm_ediciones.includes(1)) entry.nlm_ediciones = [1, ...entry.nlm_ediciones.filter(e=>e!==1)];
+  if (newNlm1 === 0) entry.nlm_ediciones = entry.nlm_ediciones.filter(e=>e!==1);
+  if (newNlm2 > 0 && !entry.nlm_ediciones.includes(2)) entry.nlm_ediciones = [...entry.nlm_ediciones.filter(e=>e!==2), 2];
+  if (newNlm2 === 0) entry.nlm_ediciones = entry.nlm_ediciones.filter(e=>e!==2);
+  entry.nlm_ediciones.sort((a,b)=>a-b);
+
+  entry.mat_flm = newFlm1;
+  entry.mat_nlm = newNlm1 + newNlm2;
+  entry.total_mat = entry.mat_flm + entry.mat_nlm;
+
+  // ── Leer ediciones futuras → edData ──
+  if (!edData[nombre]) edData[nombre] = {};
+  const futureKeys = ['flm_ed2','flm_ed3','nlm_ed3','nlm_ed4'];
+  futureKeys.forEach(k => {
+    const sel = document.getElementById('modal-ed-' + k + '-estado');
+    const mat = document.getElementById('modal-ed-' + k + '-mat');
+    if (!sel) return;
+    const estado = sel.value;
+    const matriculas = mat ? (parseInt(mat.value)||0) : 0;
+    edData[nombre][k] = { estado, matriculas };
+    // Reflect cerrado en flm_ediciones / nlm_ediciones future slots
+    if (k === 'flm_ed2' || k === 'flm_ed3') {
+      const edNum = k === 'flm_ed2' ? 2 : 3;
+      if (estado === 'cerrado' && !entry.flm_ediciones.includes(edNum)) {
+        entry.flm_ediciones = [...entry.flm_ediciones, edNum].sort((a,b)=>a-b);
+      } else if (estado !== 'cerrado') {
+        entry.flm_ediciones = entry.flm_ediciones.filter(e=>e!==edNum);
+      }
+    }
+    if (k === 'nlm_ed3' || k === 'nlm_ed4') {
+      const edNum = k === 'nlm_ed3' ? 3 : 4;
+      if (estado === 'cerrado' && !entry.nlm_ediciones.includes(edNum)) {
+        entry.nlm_ediciones = [...entry.nlm_ediciones, edNum].sort((a,b)=>a-b);
+      } else if (estado !== 'cerrado') {
+        entry.nlm_ediciones = entry.nlm_ediciones.filter(e=>e!==edNum);
+      }
+    }
+  });
+
+  // Guardar también mat histórico NLM en edData para persistencia
+  edData[nombre].nlm_ed1_mat = newNlm1;
+  edData[nombre].nlm_ed2_mat = newNlm2;
+
+  // Auto-upgrade to A only if no manual override from modal
+  if (!skipAutoSeg) {
+    const totalEds = entry.flm_ediciones.length + entry.nlm_ediciones.length;
+    if (totalEds >= 1 || entry.total_mat >= 2) {
+      entry.segmento = 'A';
+      document.getElementById('m-segmento').value = 'A';
+      selectSegBtn('A');
+    }
+  }
+
+  DB[nombre] = entry;
+  if (oldNombre && oldNombre !== nombre && edData[oldNombre] && !edData[nombre]) {
+    edData[nombre] = edData[oldNombre];
+  }
+
+  saveDB();
+  try {
+    await saveEmpresaToSupabase(entry);
+    if (oldNombre && oldNombre !== nombre) {
+      delete DB[oldNombre];
+      delete edData[oldNombre];
+      await sbDeleteByNombre('empresas', oldNombre).catch(err => console.warn('Supabase rename cleanup failed:', err));
+    }
+  } catch(e) {
+    return;
+  }
+  closeModal();
+  renderTable();
+  renderKPIs();
+  if (currentTab === 'dashboard') renderDashboard();
+  showToast('Cambios guardados correctamente');
+}
+
+async function deleteEmpresa() {
+  const nombre = document.getElementById('modal-id').value;
+  if (!nombre) return;
+  if (!confirm(`¿Eliminar "${nombre}" de la base de datos?`)) return;
+  saveDB();
+  try {
+    await saveEmpresaToSupabase(DB[nombre], {deleted:true});
+  } catch(e) {
+    console.error('Supabase delete error:', e);
+    setSyncStatus('Error al eliminar en Supabase');
+    showToast('No se pudo eliminar en Supabase');
+    return;
+  }
+  delete DB[nombre];
+  closeModal();
+  renderTable();
+  renderKPIs();
+  showToast('Empresa eliminada en Supabase');
+}
+
+// ====================================================
+// SORTING & FILTERING
+// ====================================================
+const ALL_SORT_COLS = ['nombre','socia','segmento','flm_ed1','flm_ed2','flm_ed3','nlm_ed1','nlm_ed2','nlm_ed3','nlm_ed4','contacto','email'];
+
+function sortBy(col) {
+  if (sortCol === col) sortAsc = !sortAsc;
+  else { sortCol = col; sortAsc = true; }
+  // Resetear todas las flechas
+  ALL_SORT_COLS.forEach(c => {
+    const el = document.getElementById('sort-' + c);
+    if (el) el.textContent = '↕';
+  });
+  const arrow = document.getElementById('sort-' + col);
+  if (arrow) arrow.textContent = sortAsc ? '↑' : '↓';
+  renderTable();
+}
+
+function toggleSeg(el) {
+  const seg = el.dataset.seg;
+  if (activeSegs.has(seg)) {
+    if (activeSegs.size === 1) return;
+    activeSegs.delete(seg);
+    el.classList.remove('active');
+  } else {
+    activeSegs.add(seg);
+    el.classList.add('active');
+  }
+  renderTable();
+}
+
+// ====================================================
+// TAB SWITCHING
+// ====================================================
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b=>{ if(b.getAttribute('onclick').includes(tab)) b.classList.add('active'); });
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('tab-'+tab).classList.add('active');
+  if (tab === 'dashboard') renderDashboard();
+  if (tab === 'participantes') renderParticipantes();
+  if (tab === 'ediciones') renderEdiciones();
+}
+
+// ====================================================
+// EXPORT CSV
+// ====================================================
+function exportCSV() {
+  const headers = ['Empresa','Segmento','Año alta FIN','FLM ediciones','NLM ediciones','Matrículas FLM','Matrículas NLM','Total matrículas','Contacto','Cargo','Email','Observaciones'];
+  const rows = getCompanies().map(c => [
+    c.nombre, c.segmento, c.anyo_alta||'',
+    c.flm_ediciones.join(';'), c.nlm_ediciones.join(';'),
+    c.mat_flm, c.mat_nlm, c.total_mat,
+    c.contacto, c.cargo, c.email, c.obs
+  ].map(v => '"'+String(v||'').replace(/"/g,'""')+'"').join(','));
+  const csv = [headers.join(','), ...rows].join('\n');
+  const blob = new Blob(['\ufeff'+csv], {type:'text/csv;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href=url; a.download='FIN_Academy_Segmentacion.csv'; a.click();
+  URL.revokeObjectURL(url);
+  showToast('CSV exportado correctamente');
+}
+
+// ====================================================
+// UTILS
+// ====================================================
+function escHtml(str) {
+  return String(str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2800);
+}
+
+// ====================================================
+// INIT
+// ====================================================
+document.addEventListener('DOMContentLoaded', () => {
+  // 1. Render immediately with built-in data
+  renderTable();
+  renderKPIs();
+  const now = new Date();
+  document.getElementById('footer-date').textContent = 'Actualizado: '+now.toLocaleDateString('es-ES',{month:'long',year:'numeric'});
+  // 2. Load from Supabase — this is the source of truth
+  loadFromSupabase();
+});
+
+// ====================================================
+// EDICIONES — Sep 2026 / Feb 2027
+// ====================================================
+const EDICIONES_ESTADOS = [
+  { value: 'sin-contacto', label: 'Sin contacto' },
+  { value: 'sin-interes',  label: 'Sin interés' },
+  { value: 'negociacion',  label: 'En negociación' },
+  { value: 'cerrado',      label: 'Cerrado ✓' },
+];
+
+// edData: { [nombre]: { flm_ed2:{estado,mat}, flm_ed3:{estado,mat}, nlm_ed3:{estado,mat}, nlm_ed4:{estado,mat} } }
+let edData = {};
+let edSortCol = 'nombre';
+let edSortAsc = true;
+
+function loadEdData() {
+  edData = {};
+}
+
+function saveEdData() {
+  setSyncStatus('Guardando ediciones en Supabase...');
+}
+
+function saveEdDataToSupabase(nombre) {
+  const entry = DB[nombre];
+  if (!entry) return Promise.resolve();
+  // ed_data is already included in saveEmpresaToSupabase
+  return saveEmpresaToSupabase(entry);
+}
+
+async function saveEdRow(nombre) {
+  const get = id => document.getElementById(id);
+  const keys = ['flm_ed2','flm_ed3','nlm_ed3','nlm_ed4'];
+  const safe = nombre.replace(/[^a-zA-Z0-9]/g,'_');
+
+  if (!edData[nombre]) edData[nombre] = {};
+  let hasCerrado = false;
+  let hasTrabajado = false;
+
+  keys.forEach(k => {
+    const sel = get('ed_' + k + '_' + safe);
+    const mat = get('ed_mat_' + k + '_' + safe);
+    if (!sel) return;
+    const estado = sel.value;
+    const matriculas = parseInt(mat ? mat.value : 0) || 0;
+    edData[nombre][k] = { estado, matriculas };
+    if (estado === 'cerrado') hasCerrado = true;
+    if (estado === 'negociacion' || estado === 'cerrado') hasTrabajado = true;
+    // Style select
+    sel.className = 'ed-select ' + estado;
+  });
+
+  saveEdData();
+
+  // Recalculate segment from scratch based on ALL edicion data
+  if (DB[nombre]) {
+    const allEd = edData[nombre] || {};
+    const allKeys = ['flm_ed2','flm_ed3','nlm_ed3','nlm_ed4'];
+    const anyCerrado   = allKeys.some(k => allEd[k] && allEd[k].estado === 'cerrado');
+    const anyNegociac  = allKeys.some(k => allEd[k] && allEd[k].estado === 'negociacion');
+
+    // Also check historical confirmed editions (FLM I, NLM I, NLM II)
+    const hasHistorical = (DB[nombre].flm_ediciones && DB[nombre].flm_ediciones.length > 0) ||
+                          (DB[nombre].nlm_ediciones && DB[nombre].nlm_ediciones.length > 0) ||
+                          DB[nombre].total_mat > 0;
+
+    let newSeg;
+    if (anyCerrado || hasHistorical) {
+      newSeg = 'A';
+    } else if (anyNegociac) {
+      newSeg = 'B';
+    } else {
+      // Revert to original segment — C if new member, D if no contact
+      const original = DB[nombre].segmento_original || DB[nombre].segmento;
+      newSeg = (original === 'A' || original === 'B') ? 'D' : original;
+    }
+
+    // Store original segment the first time we touch it
+    if (!DB[nombre].segmento_original) {
+      DB[nombre].segmento_original = DB[nombre].segmento;
+    }
+
+    DB[nombre].segmento = newSeg;
+    saveDB();
+    try {
+      await saveEdDataToSupabase(nombre);
+    } catch(e) {
+      return;
+    }
+  }
+
+  // Visual feedback on button
+  const btn = get('ed_btn_' + safe);
+  if (btn) {
+    btn.textContent = '✓ Guardado';
+    btn.classList.add('saved');
+    setTimeout(() => { btn.textContent = 'Guardar'; btn.classList.remove('saved'); }, 2000);
+  }
+
+  renderTable();
+  renderKPIs();
+  if (currentTab === 'ediciones') renderEdiciones();
+  if (currentTab === 'dashboard') renderDashboard();
+  showToast(nombre.slice(0,30) + ' — datos guardados');
+}
+
+function getEdSelectClass(estado) {
+  return 'ed-select ' + (estado || 'sin-contacto');
+}
+
+const ALL_EDSORT_COLS = ['nombre','socia','segmento','flm_ed2','flm_ed3','nlm_ed3','nlm_ed4'];
+
+function edSortBy(col) {
+  if (edSortCol === col) { edSortAsc = !edSortAsc; }
+  else { edSortCol = col; edSortAsc = true; }
+  ALL_EDSORT_COLS.forEach(c => {
+    const el = document.getElementById('edsort-' + c);
+    if (el) el.textContent = '↕';
+  });
+  const arrow = document.getElementById('edsort-' + col);
+  if (arrow) arrow.textContent = edSortAsc ? '↑' : '↓';
+  renderEdiciones();
+}
+
+function renderEdiciones() {
+  const search = (document.getElementById('ed-search').value || '').toLowerCase();
+  const progFilter = document.getElementById('ed-filter-prog').value;
+  const edFilter = document.getElementById('ed-filter-ed').value;
+  const estadoFilter = document.getElementById('ed-filter-estado').value;
+
+  const SEG_ORD = {A:0,B:1,C:2,D:3};
+  const ED_STATE_ORD = {'cerrado':0,'negociacion':1,'sin-interes':2,'sin-contacto':3};
+
+  let companies = getCompanies().sort((a,b) => {
+    const edA = edData[a.nombre] || {};
+    const edB = edData[b.nombre] || {};
+    let va, vb;
+
+    if (edSortCol === 'nombre') {
+      va = a.nombre.toLowerCase(); vb = b.nombre.toLowerCase();
+    } else if (edSortCol === 'segmento') {
+      va = SEG_ORD[a.segmento] !== undefined ? SEG_ORD[a.segmento] : 9;
+      vb = SEG_ORD[b.segmento] !== undefined ? SEG_ORD[b.segmento] : 9;
+    } else if (edSortCol === 'socia') {
+      va = a.es_socia_fin ? 0 : 1; vb = b.es_socia_fin ? 0 : 1;
+    } else if (['flm_ed2','flm_ed3','nlm_ed3','nlm_ed4'].includes(edSortCol)) {
+      const stA = (edA[edSortCol] && edA[edSortCol].estado) || 'sin-contacto';
+      const stB = (edB[edSortCol] && edB[edSortCol].estado) || 'sin-contacto';
+      va = ED_STATE_ORD[stA] !== undefined ? ED_STATE_ORD[stA] : 9;
+      vb = ED_STATE_ORD[stB] !== undefined ? ED_STATE_ORD[stB] : 9;
+      // Desempate dentro del mismo estado: más matrículas primero
+      if (va === vb) {
+        const matA = (edA[edSortCol] && edA[edSortCol].matriculas) || 0;
+        const matB = (edB[edSortCol] && edB[edSortCol].matriculas) || 0;
+        if (matA !== matB) return edSortAsc ? matB - matA : matA - matB;
+      }
+    } else {
+      va = a.nombre.toLowerCase(); vb = b.nombre.toLowerCase();
+    }
+
+    if (va < vb) return edSortAsc ? -1 : 1;
+    if (va > vb) return edSortAsc ? 1 : -1;
+    return a.nombre.toLowerCase() < b.nombre.toLowerCase() ? -1 : 1;
+  });
+
+  if (search) companies = companies.filter(c => c.nombre.toLowerCase().includes(search));
+
+  if (estadoFilter) {
+    companies = companies.filter(c => {
+      const ed = edData[c.nombre] || {};
+      const keys = progFilter === 'FLM' ? ['flm_ed2','flm_ed3'] :
+                   progFilter === 'NLM' ? ['nlm_ed3','nlm_ed4'] :
+                   ['flm_ed2','flm_ed3','nlm_ed3','nlm_ed4'];
+      const filt = edFilter === 'ed_sep' ? keys.filter(k=>k==='flm_ed2'||k==='nlm_ed3') :
+                   edFilter === 'ed_feb' ? keys.filter(k=>k==='flm_ed3'||k==='nlm_ed4') : keys;
+      return filt.some(k => (ed[k] && ed[k].estado === estadoFilter));
+    });
+  }
+
+  document.getElementById('ed-count').textContent = companies.length + ' empresas';
+
+  const segStyle = s => ({A:'var(--seg-a-bg)',B:'var(--seg-b-bg)',C:'var(--seg-c-bg)',D:'var(--seg-d-bg)'}[s]||'#eee');
+  const segTxt   = s => ({A:'var(--seg-a-txt)',B:'var(--seg-b-txt)',C:'var(--seg-c-txt)',D:'var(--seg-d-txt)'}[s]||'#333');
+
+  const tbody = document.getElementById('ed-body');
+  tbody.innerHTML = companies.map((c, i) => {
+    const safe = c.nombre.replace(/[^a-zA-Z0-9]/g,'_');
+    const ed = edData[c.nombre] || {};
+
+    const makeCell = (key, prog) => {
+      const d = ed[key] || { estado: 'sin-contacto', matriculas: 0 };
+      const borderLeft = key.includes('nlm') ? 'border-left:2px solid #edf1f5;' : '';
+      const showMat = d.estado === 'cerrado' || d.estado === 'negociacion';
+      const matLabel = d.estado === 'cerrado' ? 'Matrículas cerradas:' : 'Matrículas en juego:';
+      const matColor = d.estado === 'cerrado' ? '#276221' : '#7D5A00';
+      return `<td style="min-width:185px;padding:8px 10px;${borderLeft}">
+        <select id="ed_${key}_${safe}" class="${getEdSelectClass(d.estado)}"
+          onchange="
+            this.className='ed-select '+this.value;
+            var matBlock=document.getElementById('ed_matblock_${key}_${safe}');
+            matBlock.style.display=(this.value==='cerrado'||this.value==='negociacion')?'block':'none';
+            matBlock.querySelector('label').textContent=this.value==='cerrado'?'Matrículas cerradas:':'Matrículas en juego:';
+            matBlock.querySelector('label').style.color=this.value==='cerrado'?'#276221':'#7D5A00';
+          ">
+          ${EDICIONES_ESTADOS.map(o=>`<option value="${o.value}"${d.estado===o.value?' selected':''}>${o.label}</option>`).join('')}
+        </select>
+        <div id="ed_matblock_${key}_${safe}" style="display:${showMat?'block':'none'};margin-top:6px;background:${d.estado==='cerrado'?'#C6EFCE':'#FFF2CC'};border-radius:5px;padding:5px 8px;">
+          <label style="font-size:10px;font-weight:700;color:${matColor};display:block;margin-bottom:3px;">${matLabel}</label>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <input type="number" id="ed_mat_${key}_${safe}" class="ed-mat-input"
+              value="${d.matriculas||''}" placeholder="0" min="0" style="width:60px;font-size:14px;font-weight:700;">
+            <span style="font-size:11px;color:var(--fin-muted);">personas</span>
+          </div>
+        </div>
+      </td>`;
+    };
+
+    const socia = c.es_socia_fin;
+    return `<tr>
+      <td style="color:var(--fin-muted);font-size:12px;">${i+1}</td>
+      <td style="font-weight:600;color:var(--fin-dark);font-size:13px;">${escHtml(c.nombre)}${c.anyo_alta?`<span style="margin-left:6px;padding:1px 6px;background:#B0D1D7;color:#0C5580;border-radius:10px;font-size:10px;font-weight:700;">${c.anyo_alta}</span>`:''}</td>
+      <td style="text-align:center;"><span class="ed-socia-badge ${socia?'ed-socia-yes':'ed-socia-no'}">${socia?'Socia':'Externa'}</span></td>
+      <td style="text-align:center;"><span class="badge-seg" style="background:${segStyle(c.segmento)};color:${segTxt(c.segmento)};">${c.segmento}</span></td>
+      ${makeCell('flm_ed2','FLM')}
+      ${makeCell('flm_ed3','FLM')}
+      ${makeCell('nlm_ed3','NLM')}
+      ${makeCell('nlm_ed4','NLM')}
+      <td style="text-align:center;"><button class="ed-save-btn" id="ed_btn_${safe}" onclick="saveEdRow('${escHtml(c.nombre).replace(/'/g,'\\&apos;')}')">Guardar</button></td>
+    </tr>`;
+  }).join('');
+}
+
+// ── Patch switchTab to render ediciones ──
+const _origSwitchTab = switchTab;
+
+// Keyboard shortcut
+document.addEventListener('keydown', e => { if(e.key==='Escape') closeModal(); });
+</script>
+</body>
+</html>
